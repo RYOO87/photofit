@@ -4,6 +4,10 @@
 
 ![screenshot](docs/screenshot.png)
 
+**🕹️ 라이브 데모: https://ryoo87.github.io/photofit/**
+
+> 설치 없이 바로 사용해보세요. 휴대폰에서도 됩니다.
+
 ---
 
 ## 왜 만들었나요?
