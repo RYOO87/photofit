@@ -1,0 +1,7 @@
+# 로컬 도구 설정
+.claude/
+.playwright-cli/
+
+# OS
+Thumbs.db
+.DS_Store

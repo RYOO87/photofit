@@ -1,0 +1,1662 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<title>포토핏 - 여권사진 규격 자르기</title>
+<meta name="application-name" content="포토핏">
+<meta name="apple-mobile-web-app-title" content="포토핏">
+<meta name="theme-color" content="#5b4cf0">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236366f1'/%3E%3Cstop offset='1' stop-color='%239333ea'/%3E%3C/linearGradient%3E%3CclipPath id='c'%3E%3Crect x='18' y='13' width='28' height='38' rx='3'/%3E%3C/clipPath%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Crect x='18' y='13' width='28' height='38' rx='3' fill='%23fff'/%3E%3Cg clip-path='url(%23c)' fill='%23a5b4fc'%3E%3Ccircle cx='32' cy='28' r='7'/%3E%3Cpath d='M19 52c1-8 6-12 13-12s12 4 13 12z'/%3E%3C/g%3E%3Cpath d='M11 19v-8h8M45 11h8v8M53 45v8h-8M19 53h-8v-8' stroke='%23fde047' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" id="appleIcon" href="">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f3f4fb; --card: #ffffff; --ink: #191c2b; --muted: #636a80; --line: #e4e6f0; --soft: #f6f7fc;
+    --pri: #5b4cf0; --pri2: #9333ea; --pri-soft: #eeecff; --pri-ink: #fff;
+    --pass: #13915a; --warn: #d97a06; --fail: #dc2b2b; --na: #9097a8;
+    --red: #ff4d4f; --blue: #3b82f6; --yellow: #facc15;
+    --radius: 18px; --shadow: 0 1px 2px rgba(24,28,60,.04), 0 6px 24px rgba(24,28,60,.07);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; color: var(--ink); line-height: 1.5; min-height: 100vh;
+    font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    background:
+      radial-gradient(900px 500px at 100% -10%, rgba(147,51,234,.10), transparent 60%),
+      radial-gradient(800px 500px at -10% 0%, rgba(91,76,240,.12), transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  [hidden] { display: none !important; }
+  svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* 상단 */
+  header {
+    position: sticky; top: 0; z-index: 10;
+    padding: 10px 16px; padding-top: max(10px, env(safe-area-inset-top));
+    background: rgba(255,255,255,.78); backdrop-filter: saturate(1.6) blur(14px); -webkit-backdrop-filter: saturate(1.6) blur(14px);
+    border-bottom: 1px solid rgba(228,230,240,.8);
+  }
+  .bar { max-width: 1240px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand .logo { width: 38px; height: 38px; flex: none; border-radius: 11px; box-shadow: 0 4px 12px rgba(91,76,240,.35); }
+  .brand h1 { font-size: 17px; margin: 0; letter-spacing: -.01em; white-space: nowrap; }
+  .brand p { margin: 0; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  #resetBtn { white-space: nowrap; flex: none; }
+  @media (max-width: 440px) { .brand p, #resetBtn .long { display: none; } #resetBtn { padding: 0 12px; } }
+
+  /* 단계 표시 */
+  .steps { max-width: 1240px; margin: 14px auto 0; padding: 0 16px; display: flex; gap: 8px; list-style: none; }
+  .steps li {
+    flex: 1; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.7); border: 1px solid var(--line); font-size: 13px; color: var(--muted); font-weight: 600;
+    transition: all .25s;
+  }
+  .steps .n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); border: 1px solid var(--line); font-size: 12px; flex: none; }
+  .steps li.on { color: var(--pri); border-color: #cfc9ff; background: var(--pri-soft); }
+  .steps li.on .n { background: var(--pri); border-color: var(--pri); color: #fff; }
+  .steps li.done { color: var(--pass); }
+  .steps li.done .n { background: var(--pass); border-color: var(--pass); color: #fff; }
+  @media (max-width: 520px) { .steps li { justify-content: center; padding: 7px 6px; font-size: 12px; } .steps .t2 { display: none; } }
+
+  main { max-width: 1240px; margin: 0 auto; padding: 16px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--line);
+    background: #fff; color: var(--ink); font: inherit; font-weight: 650; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; user-select: none; transition: transform .08s, box-shadow .2s, border-color .2s, background .2s;
+  }
+  .btn:hover { border-color: #c9cde0; box-shadow: 0 2px 10px rgba(24,28,60,.08); }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { background: linear-gradient(135deg, var(--pri), var(--pri2)); color: #fff; border-color: transparent; box-shadow: 0 6px 18px rgba(91,76,240,.32); }
+  .btn.primary:hover { box-shadow: 0 8px 24px rgba(91,76,240,.42); }
+  .btn.ghost { background: transparent; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; transform: none; }
+  .btn.lg { min-height: 52px; padding: 0 26px; font-size: 16px; border-radius: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+  .card-h { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }
+  .card-h .num { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; font-size: 14px; font-weight: 800; color: #fff; background: linear-gradient(135deg, var(--pri), var(--pri2)); flex: none; }
+  .card-h h2 { font-size: 16px; margin: 0; }
+  .card-h small { color: var(--muted); font-size: 12px; margin-left: auto; }
+  h3 { font-size: 14px; margin: 20px 0 8px; display: flex; align-items: center; gap: 8px; }
+  h3 .sum { margin-left: auto; font-weight: 600; font-size: 12px; color: var(--muted); }
+
+  /* 사진 넣기 화면 */
+  #uploadView { max-width: 980px; margin: 2vh auto 0; }
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: center; padding: 26px; overflow: hidden; position: relative; }
+  @media (min-width: 820px) { .hero { grid-template-columns: 1.1fr .9fr; padding: 36px 40px; } }
+  .hero h2 { font-size: clamp(24px, 4.4vw, 34px); line-height: 1.25; margin: 0 0 10px; letter-spacing: -.02em; }
+  .hero h2 em { font-style: normal; background: linear-gradient(135deg, var(--pri), var(--pri2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero .lead { color: var(--muted); margin: 0 0 18px; font-size: 15px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; padding: 0; list-style: none; }
+  .chips li { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--soft); border: 1px solid var(--line); font-size: 13px; font-weight: 600; }
+  .chips svg.i { width: 15px; height: 15px; color: var(--pri); }
+  .drop {
+    border: 2px dashed #c9c4f5; border-radius: 16px; background: linear-gradient(180deg, #fbfaff, #f5f3ff);
+    padding: 22px 18px; text-align: center; transition: all .2s;
+  }
+  .drop.over { border-color: var(--pri); background: var(--pri-soft); transform: scale(1.01); }
+  .drop .big { font-size: 14px; color: var(--muted); margin: 10px 0 0; }
+  .drop .small { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
+  .art { display: flex; justify-content: center; }
+  .art svg { width: min(100%, 300px); height: auto; filter: drop-shadow(0 18px 30px rgba(91,76,240,.22)); }
+  @media (max-width: 819px) { .art { order: -1; margin: -6px 0 -4px; } .art svg { width: 150px; } }
+  .scan { animation: scan 3.2s ease-in-out infinite; }
+  @keyframes scan { 0%, 100% { transform: translateY(0); opacity: .0; } 15% { opacity: .9; } 50% { transform: translateY(150px); opacity: .9; } 65% { opacity: 0; } }
+  .floaty { animation: floaty 5s ease-in-out infinite; transform-origin: center; }
+  @keyframes floaty { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(-1deg); } }
+  @media (prefers-reduced-motion: reduce) { .scan, .floaty { animation: none; } }
+  .info { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 14px; }
+  @media (min-width: 720px) { .info { grid-template-columns: 1fr 1fr; } }
+  .tip { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 14px; font-size: 13.5px; border: 1px solid var(--line); background: rgba(255,255,255,.85); }
+  .tip svg.i { width: 22px; height: 22px; margin-top: 1px; }
+  .tip.warn { background: #fff8eb; border-color: #f4dcae; } .tip.warn svg.i { color: #c26a00; }
+  .tip.safe svg.i { color: var(--pass); }
+
+  .err {
+    margin: 0 0 12px; padding: 12px 14px 12px 42px; border-radius: 12px; background: #fff0f0; border: 1px solid #f6c3c3;
+    color: #8f1414; font-size: 14px; position: relative;
+  }
+  .err::before { content: "!"; position: absolute; left: 13px; top: 12px; width: 20px; height: 20px; border-radius: 50%; background: var(--fail); color: #fff; font-weight: 800; font-size: 13px; display: grid; place-items: center; }
+  .err p { margin: 0; } .err p + p { margin-top: 6px; }
+  .status { margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: var(--pri-soft); border: 1px solid #d6d1ff; color: #3b2fb8; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+  .status::before { content: ""; width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid #c8c1ff; border-top-color: var(--pri); animation: spin .8s linear infinite; flex: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* 작업 화면 */
+  #workView { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 900px) { #workView { grid-template-columns: minmax(0, 1.55fr) minmax(340px, 1fr); align-items: start; } }
+  .stage {
+    position: relative; height: 58vh; height: 58svh; min-height: 300px; max-height: 640px;
+    background: #23252e; border-radius: 14px; overflow: hidden; touch-action: none;
+    background-image: linear-gradient(45deg, #282a34 25%, transparent 25%), linear-gradient(-45deg, #282a34 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #282a34 75%), linear-gradient(-45deg, transparent 75%, #282a34 75%);
+    background-size: 24px 24px; background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+  }
+  @media (min-width: 900px) { .stage { height: calc(100vh - 340px); min-height: 420px; } }
+  .stage canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  .zoom { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 6px; padding: 5px; border-radius: 14px; background: rgba(20,22,30,.55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .zoom .btn { min-height: 40px; min-width: 40px; padding: 0; border-radius: 10px; background: rgba(255,255,255,.95); border-color: transparent; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; margin: 12px 0 0; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend span::before { content: ""; width: 18px; height: 4px; border-radius: 2px; background: var(--c); }
+  .hint { color: var(--muted); font-size: 13px; margin: 8px 0 4px; }
+  .ctrls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 20px; margin-top: 10px; }
+  @media (min-width: 640px) { .ctrls { grid-template-columns: 1fr 1fr; } }
+  .ctrl { padding: 10px 12px 4px; border-radius: 12px; background: var(--soft); border: 1px solid var(--line); margin-top: 8px; }
+  .ctrl label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; font-size: 13px; font-weight: 700; }
+  .ctrl output { font-weight: 600; color: var(--pri); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  input[type=range] { width: 100%; height: 32px; margin: 2px 0 0; accent-color: var(--pri); }
+
+  .photoDesk { padding: 18px; border-radius: 14px; background: linear-gradient(160deg, #eef0f9, #e3e6f3); }
+  .previewWrap {
+    position: relative; width: min(100%, 270px); aspect-ratio: 413 / 531; margin: 0 auto;
+    background: #e6e6e6; outline: 8px solid #fff; box-shadow: 0 0 0 9px #e3e5ee, 0 18px 34px rgba(30,34,70,.22);
+  }
+  .previewWrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .size-tag { display: flex; justify-content: center; margin-top: 18px; }
+  .size-tag span { font-size: 12px; font-weight: 700; color: var(--muted); background: #fff; border: 1px solid var(--line); padding: 3px 10px; border-radius: 999px; }
+  .chk { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; margin-top: 12px; cursor: pointer; }
+  .chk input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--pri); }
+
+  ul.checks { list-style: none; padding: 0; margin: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  ul.checks li { display: flex; gap: 10px; align-items: center; padding: 9px 12px; font-size: 14px; background: #fff; }
+  ul.checks li:nth-child(even) { background: #fafbfe; }
+  ul.checks li + li { border-top: 1px solid var(--line); }
+  ul.checks .name { flex: 1; font-weight: 600; }
+  ul.checks .detail { color: var(--muted); font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+  .badge { flex: none; min-width: 52px; text-align: center; font-size: 12px; font-weight: 800; border-radius: 999px; padding: 3px 8px; }
+  .b-pass { background: #e3f6ec; color: var(--pass); } .b-warn { background: #fff1dc; color: #b45f00; }
+  .b-fail { background: #ffe4e4; color: var(--fail); } .b-na { background: #eff0f4; color: #6b7285; }
+  ul.manual { list-style: none; padding: 4px 14px 12px; margin: 0; border-radius: 14px; background: var(--soft); border: 1px solid var(--line); }
+
+  .save { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 18px; }
+  @media (min-width: 480px) { .save { grid-template-columns: 1.2fr 1fr 1fr; } }
+  .save .btn { padding: 0 12px; }
+  .reasons { margin-top: 10px; font-size: 13px; color: #8f1414; }
+  .reasons p { margin: 4px 0 0; }
+  .ok { margin: 12px 0 0; padding: 12px 14px; border-radius: 12px; background: #e8f7ef; border: 1px solid #b9e4cb; color: #0e5c3a; font-size: 14px; font-weight: 600; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 8px 16px 28px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></symbol>
+  <symbol id="i-face" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="10" r="3"/><path d="M7 18c1-2.5 2.8-3.5 5-3.5s4 1 5 3.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v6M8 11h6"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M8 11h6"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="9" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><path d="M9 3h6"/><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 18c.8-2 2.2-3 4-3s3.2 1 4 3"/></symbol>
+  <symbol id="logo" viewBox="0 0 64 64"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#9333ea"/></linearGradient><clipPath id="lc"><rect x="18" y="13" width="28" height="38" rx="3"/></clipPath></defs><rect width="64" height="64" rx="15" fill="url(#lg)"/><rect x="18" y="13" width="28" height="38" rx="3" fill="#fff"/><g clip-path="url(#lc)" fill="#a5b4fc"><circle cx="32" cy="28" r="7"/><path d="M19 52c1-8 6-12 13-12s12 4 13 12z"/></g><path d="M11 19v-8h8M45 11h8v8M53 45v8h-8M19 53h-8v-8" stroke="#fde047" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<header>
+  <div class="bar">
+    <div class="brand">
+      <svg class="logo" aria-hidden="true"><use href="#logo"/></svg>
+      <div><h1>포토핏</h1><p>여권사진 규격 자르기 · 3.5×4.5cm</p></div>
+    </div>
+    <button class="btn ghost" id="resetBtn" type="button" hidden><svg class="i"><use href="#i-reset"/></svg><span class="long">처음부터 </span>다시</button>
+  </div>
+</header>
+
+<ol class="steps" id="steps">
+  <li class="on"><span class="n">1</span>사진 넣기</li>
+  <li><span class="n">2</span>위치 맞추기<span class="t2">&nbsp;·&nbsp;검사</span></li>
+  <li><span class="n">3</span>저장<span class="t2">하고 인화</span></li>
+</ol>
+
+<main>
+  <noscript><div class="err">이 페이지는 자바스크립트가 켜져 있어야 동작합니다.</div></noscript>
+
+  <!-- 1. 사진 넣기 -->
+  <section id="uploadView">
+    <div class="card hero">
+      <div>
+        <h2>사진 한 장으로<br><em>여권 규격 사진</em> 완성</h2>
+        <p class="lead">얼굴을 자동으로 찾아 머리 길이와 위치를 규격에 맞게 자르고, 바로 인화할 수 있는 파일로 저장합니다.</p>
+        <ul class="chips">
+          <li><svg class="i"><use href="#i-face"/></svg>얼굴 자동 맞춤</li>
+          <li><svg class="i"><use href="#i-check"/></svg>규격 자동 검사</li>
+          <li><svg class="i"><use href="#i-print"/></svg>300DPI 인화용 시트</li>
+        </ul>
+        <div id="drop" class="drop">
+          <label class="btn primary lg"><svg class="i"><use href="#i-upload"/></svg>사진 선택
+            <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" hidden>
+          </label>
+          <p class="big">또는 사진을 여기에 끌어다 놓으세요</p>
+          <p class="small">JPG · PNG · WebP (아이폰 HEIC는 지원하는 브라우저에서만)</p>
+        </div>
+        <div id="uploadErr" class="err" hidden style="margin:12px 0 0"></div>
+      </div>
+      <div class="art" aria-hidden="true">
+        <svg viewBox="0 0 260 300">
+          <defs>
+            <linearGradient id="bgA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ede9ff"/><stop offset="1" stop-color="#e0e7ff"/></linearGradient>
+            <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d3b8"/><stop offset="1" stop-color="#eab896"/></linearGradient>
+            <linearGradient id="suit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4c4f8a"/><stop offset="1" stop-color="#2f3163"/></linearGradient>
+            <clipPath id="ph"><rect x="55" y="40" width="150" height="193" rx="6"/></clipPath>
+          </defs>
+          <circle cx="130" cy="150" r="128" fill="url(#bgA)"/>
+          <g class="floaty">
+            <rect x="45" y="30" width="170" height="240" rx="14" fill="#fff"/>
+            <rect x="55" y="40" width="150" height="193" rx="6" fill="#fbfbff"/>
+            <g clip-path="url(#ph)">
+              <path d="M70 240c4-38 30-56 60-56s56 18 60 56z" fill="url(#suit)"/>
+              <path d="M118 184l12 22 12-22z" fill="#fff"/>
+              <rect x="120" y="160" width="20" height="26" rx="8" fill="#e5ad8a"/>
+              <ellipse cx="130" cy="122" rx="34" ry="42" fill="url(#skin)"/>
+              <path d="M95 118c-2-30 16-46 35-46s38 14 35 46c-4-14-14-24-35-24s-31 10-35 24z" fill="#3a2a22"/>
+              <circle cx="118" cy="124" r="3.2" fill="#2b2b2b"/><circle cx="142" cy="124" r="3.2" fill="#2b2b2b"/>
+              <path d="M122 146h16" stroke="#b9765a" stroke-width="2.5" stroke-linecap="round"/>
+              <rect class="scan" x="55" y="44" width="150" height="3" fill="#8b7bff" opacity=".0"/>
+            </g>
+            <rect x="55" y="166" width="150" height="16" fill="rgba(34,197,94,.22)"/>
+            <line x1="55" y1="78" x2="205" y2="78" stroke="#ff4d4f" stroke-width="2" stroke-dasharray="5 4"/>
+            <line x1="55" y1="166" x2="205" y2="166" stroke="#3b82f6" stroke-width="2" stroke-dasharray="5 4"/>
+            <line x1="130" y1="40" x2="130" y2="233" stroke="#facc15" stroke-width="2" stroke-dasharray="5 4"/>
+            <path d="M48 52v-14h14M198 38h14v14M212 221v14h-14M62 235h-14v-14" stroke="#5b4cf0" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <text x="130" y="257" text-anchor="middle" font-size="12" font-weight="700" fill="#636a80" font-family="system-ui, sans-serif">35 × 45 mm</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+    <div class="info">
+      <div class="tip warn"><svg class="i"><use href="#i-alert"/></svg><div>AI로 만들거나 보정한 사진은 실제 여권 신청에 쓸 수 없습니다. 직접 찍은 실제 사진은 규격에 맞으면 쓸 수 있습니다.</div></div>
+      <div class="tip safe"><svg class="i"><use href="#i-lock"/></svg><div>사진은 이 기기 안에서만 처리하고 어디로도 보내지 않으며, 아무것도 저장해 두지 않습니다. 얼굴 자동 찾기 기능만 처음에 인터넷에서 내려받습니다(인터넷이 없으면 직접 맞추는 방식으로 쓸 수 있습니다).</div></div>
+    </div>
+  </section>
+
+  <!-- 2~6. 작업 화면 -->
+  <section id="workView" hidden>
+    <div class="card">
+      <div class="card-h"><span class="num">2</span><h2>위치 맞추기</h2><small>선을 끌어서 고칠 수 있어요</small></div>
+      <div id="status" class="status" hidden></div>
+      <div id="msg" class="err" hidden></div>
+      <div class="stage" id="stage">
+        <canvas id="workCanvas" aria-label="원본 사진 작업 영역"></canvas>
+        <div class="zoom">
+          <button class="btn" id="zoomIn" type="button" aria-label="확대" title="확대"><svg class="i"><use href="#i-plus"/></svg></button>
+          <button class="btn" id="zoomOut" type="button" aria-label="축소" title="축소"><svg class="i"><use href="#i-minus"/></svg></button>
+          <button class="btn" id="zoomFit" type="button" aria-label="맞춤" title="화면에 맞춤"><svg class="i"><use href="#i-fit"/></svg></button>
+        </div>
+      </div>
+      <div class="legend">
+        <span style="--c:#a855f7">머리카락 끝</span>
+        <span style="--c:var(--red)">정수리 (머리카락 뺀 머리 꼭대기)</span>
+        <span style="--c:var(--blue)">턱 끝</span>
+        <span style="--c:var(--yellow)">얼굴 가운데</span>
+      </div>
+      <p class="hint">빈 곳을 끌면 사진이 움직이고, 두 손가락이나 마우스 휠로 확대합니다.</p>
+      <div class="ctrls">
+        <div class="ctrl">
+          <label for="rot">기울기 미세 조정 <output id="rotOut"></output></label>
+          <input type="range" id="rot" min="-10" max="10" step="0.1" value="0">
+        </div>
+        <div class="ctrl">
+          <label for="margin">머리카락 위 여백 <output id="marginOut"></output></label>
+          <input type="range" id="margin" min="0" max="4" step="0.5" value="2">
+        </div>
+      </div>
+      <label class="chk"><input type="checkbox" id="whiteBg"> 배경을 흰색으로 바꾸기 (사람만 남기고 뒤를 흰색으로, 빈 곳도 흰색으로 채움)</label>
+      <label class="chk"><input type="checkbox" id="fillBg"> 원본 밖 빈 곳을 주변 배경으로 채우기 (머리 위 공간이 모자랄 때)</label>
+      <p class="hint" id="fillHint">두 기능 모두 사진을 고친 것이 되므로 실제 신청에서는 반려될 수 있습니다. 가능하면 흰 벽 앞에서, 머리 위 공간을 두고 다시 찍어 주세요.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span class="num">3</span><h2>확인하고 저장</h2><small>413×531 픽셀</small></div>
+      <div class="photoDesk">
+        <div class="previewWrap">
+          <canvas id="out" width="413" height="531"></canvas>
+          <canvas id="overlay" width="413" height="531"></canvas>
+        </div>
+        <div class="size-tag"><span>인화하면 3.5 × 4.5 cm</span></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="showGuide" checked> 규격 가이드 보기 (턱 끝 파란 선이 초록 띠 안에 있으면 정상)</label>
+
+      <h3><svg class="i"><use href="#i-check"/></svg>자동 검사<span class="sum" id="checkSum"></span></h3>
+      <ul id="checks" class="checks"></ul>
+
+      <h3><svg class="i"><use href="#i-user"/></svg>직접 확인해 주세요</h3>
+      <ul class="manual" id="manualList"></ul>
+
+      <div class="save">
+        <button class="btn primary" id="saveJpg" type="button"><svg class="i"><use href="#i-down"/></svg>JPG 저장</button>
+        <button class="btn" id="savePng" type="button"><svg class="i"><use href="#i-down"/></svg>PNG 저장</button>
+        <button class="btn" id="saveSheet" type="button"><svg class="i"><use href="#i-grid"/></svg>인화용 시트</button>
+      </div>
+      <div id="saveReasons" class="reasons"></div>
+      <p id="afterSave" class="ok" hidden>저장했습니다. 인화할 때는 '원본 크기 그대로' 또는 '맞추기 없음'으로 인쇄하세요.</p>
+    </div>
+  </section>
+</main>
+<footer>포토핏 · 외교부 「여권사진 규격 안내」(2022.10.) 기준 · 사진은 이 기기 밖으로 나가지 않습니다</footer>
+<script type="module">
+// =====================================================================
+// 기준 숫자 (모두 여기서 바꾼다)
+// =====================================================================
+// @@CORE_START
+// 나라별 규격. 다른 나라를 추가하려면 같은 모양으로 항목을 더하고 SPEC을 바꾼다.
+const SPECS = {
+  KR: {
+    name: '대한민국 여권 (외교부 여권사진 규격 안내, 2022.10.)',
+    photoWmm: 35, photoHmm: 45,       // 사진 크기
+    outW: 413, outH: 531, dpi: 300,   // 출력 픽셀과 해상도
+    // 배치 기준은 외교부 안내서의 적합 견본 사진을 잰 값에 맞춤:
+    //   머리카락 끝 약 1mm, 눈 약 18mm, 턱 약 34.5mm(턱 아래 약 10.5mm로 어깨가 보임)
+    headMinMm: 32, headMaxMm: 36,     // 머리 길이 (정수리~턱) 허용 범위
+    // 정수리는 머리카락에 가려 추정값이라, 실제로 잰 머리카락 끝~턱 길이로 크기를 정한다.
+    //   기본: 머리카락 끝~턱 hairChinMm (32~36 가운데). 추정 정수리~턱이 headSafeMinMm보다
+    //   짧으면 hairChinMaxMm까지 키운다. 원본 공간이 모자라면 hairChinRetryMm까지만.
+    hairChinMm: 34.5, hairChinMaxMm: 35.5, headSafeMinMm: 33, hairChinRetryMm: 36,
+    hairMarginMm: 2, hairMarginMinMm: 0, hairMarginMaxMm: 4, // 머리카락 끝 위 여백
+  },
+};
+const SPEC = SPECS.KR;
+
+// 정수리 추정 비율 (눈은 정수리와 턱의 가운데쯤). 외교부 견본 사진들과 맞는 값.
+// 머리카락 끝을 찾으면 정수리는 그보다 위로 갈 수 없게 막는다.
+const EST = { EYE_MID_RATIO: 1.0, FOREHEAD_RATIO: 0.18 };
+
+// 원본 밖 빈 곳을 배경으로 채우기 (선택 기능)
+const FILL = {
+  MAX_FRAC: 0.12,     // 결과 사진 면적 중 이 비율까지만 채운다
+  GRID: 60,           // 원본 밖 면적을 셀 때 쓰는 격자 (가로 칸 수)
+  BG_SIGMA: 45,       // 배경색과 이만큼(RGB 거리) 다르면 채울 재료로 거의 안 씀
+  BG_ROWS: 0.4,       // 배경색 기준: 위쪽 이 비율 안,
+  BG_COLS: 0.15,      //   그리고 양옆 이 비율 안의 원본 픽셀 (머리카락이 거의 안 닿는 곳)
+  SEED: 12345,        // 질감(잡티) 난수 시작값 — 같은 사진이면 언제나 같은 결과
+  EDGE_PX: 2,         // 원본 경계에서 이만큼 안쪽까지도 다시 채움 (축소할 때 섞인 회색 제거)
+};
+
+// 배경을 흰색으로 바꾸기 (선택 기능)
+const WHITE = {
+  LO: 0.25, HI: 0.75,  // 사람일 확률이 LO 이하면 배경, HI 이상이면 사람, 그 사이는 섞음
+  BG_ALPHA: 0.05,      // 이 이하인 픽셀로 원래 배경색을 잰다
+  MIN_A: 0.35,         // 경계에서 원래 배경색을 빼낼 때 쓰는 최소 비율 (너무 작으면 색이 튐)
+  EDGE_KEEP_PX: 4,     // 몸에서 이만큼 떨어진 반투명까지는 남김 (그보다 먼 점은 지움)
+};
+
+// 머리카락 끝 찾기
+const HAIR = {
+  REGION_SIDE: 1.6,   // 얼굴 너비의 몇 배까지 양옆·위를 볼지
+  BAND: 0.8,          // 얼굴 너비 중 가운데 이 비율의 열만 센다
+  MIN_ROW_RATIO: 0.04,// 한 줄에서 머리카락 비율이 이 이상이면 머리카락 줄
+  GAP_RATIO: 0.03,    // 머리카락 줄 사이 빈 줄 허용 (영역 높이 대비)
+  SKIN_RATIO: 0.6,    // 이마에서 머리카락이 시작되기까지 허용 거리 (얼굴 너비 대비)
+  EDGE_PX: 3,         // 원본 위끝에서 이만큼 안이면 '원본에서 잘림'
+};
+
+// MediaPipe Face Landmarker 랜드마크 번호
+const LM = { IRIS_A: 468, IRIS_B: 473, CHIN: 152, FOREHEAD: 10, FACE_L: 234, FACE_R: 454 };
+
+// 자동 품질 검사 기준
+const CHECK = {
+  headWarnMm: 0.5,                       // 허용 범위 끝에서 이 안쪽이면 주의
+  resPassPx: 826, resMinPx: 413,         // 원본 크롭 너비
+  tiltPassDeg: 2, tiltMaxDeg: 10,        // 보정 전 기울기
+  // 표정·고개 방향 (얼굴 모델의 표정 점수 0~1, 고개 좌우 각도)
+  // 정상 견본 사진들: 웃음 0~0.02, 입 벌림 0~0.03, 입 오므림 0~0.34, 눈 감음 0~0.21, 좌우 1° 이하
+  smilePass: 0.15, smileMax: 0.35,       // 웃음
+  jawPass: 0.12, jawMax: 0.25,           // 입 벌림
+  puckerPass: 0.5, puckerMax: 0.7,       // 입 오므림 ("오" 모양)
+  blinkPass: 0.5, blinkMax: 0.7,         // 눈 감음
+  yawPassDeg: 4, yawMaxDeg: 8,           // 고개 좌우로 돌림
+  bgBrightPass: 235, bgBrightMin: 200,   // 배경 밝기 평균 (0~255)
+  bgStdPass: 8, bgStdMax: 20,            // 배경 밝기 표준편차
+  bgSatPass: 0.08, bgSatMax: 0.15,       // 배경 채도 평균 (HSV, 0~1)
+  bgStripPx: 20,                         // 배경 샘플 띠 너비
+  bgSideHeightRatio: 0.4,                // 양옆 띠는 위에서 이 비율까지만 (어깨 제외)
+  bgCornerWidthRatio: 0.3,               // 위쪽 모서리 샘플 가로 비율
+};
+
+// 처리 설정
+const PROC = {
+  JPEG_QUALITY: 0.95,
+  DETECT_MAX_SIDE: 2048,       // 얼굴 감지·화면 표시용 복사본의 긴 변
+  MAX_CANVAS_AREA: 16000000,   // 휴대폰 브라우저 캔버스 한도 대비
+  MODEL_TIMEOUT_MS: 30000,
+  NUM_FACES: 5,
+  HQ_DELAY_MS: 120,
+  MIN_HEAD_PX: 20,             // 정수리선과 턱선 최소 간격 (원본 픽셀)
+};
+
+// 인화용 시트 (4×6인치, 300DPI)
+const SHEET = { w: 1200, h: 1800, cols: 2, rows: 3, gap: 40, cutColor: '#c8c8c8' };
+
+const FILES = { jpg: 'passport_413x531.jpg', png: 'passport_413x531.png', sheet: 'passport_sheet_4x6.jpg' };
+
+// 얼굴 감지 라이브러리와 모델 (처음 한 번 인터넷 필요)
+const MP = {
+  BUNDLE: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/vision_bundle.mjs',
+  WASM: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm',
+  MODEL: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
+  HAIR_MODEL: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/hair_segmenter/float32/1/hair_segmenter.tflite',
+  PERSON_MODEL: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite',
+};
+
+// =====================================================================
+// 계산 함수 (화면과 무관, 테스트 대상)
+// =====================================================================
+const DEG = Math.PI / 180;
+const mmPx = (spec) => spec.outH / spec.photoHmm; // 출력 1mm당 픽셀 (11.8)
+
+// pivot을 중심으로 angle(라디안)만큼 회전. 회전 좌표계 q = R(a)(p - P) + P
+function rotatePt(p, pivot, a) {
+  const c = Math.cos(a), s = Math.sin(a), dx = p.x - pivot.x, dy = p.y - pivot.y;
+  return { x: pivot.x + c * dx - s * dy, y: pivot.y + s * dx + c * dy };
+}
+
+// 두 눈동자를 잇는 선의 기울기 (라디안, 화면 아래쪽이 +)
+function tiltOf(a, b) {
+  const [L, R] = a.x <= b.x ? [a, b] : [b, a];
+  return Math.atan2(R.y - L.y, R.x - L.x);
+}
+
+// 정수리 y 추정
+function estimateCrownY(eyeY, chinY, foreheadY) {
+  let top = eyeY - (chinY - eyeY) * EST.EYE_MID_RATIO;
+  if (foreheadY != null && top > foreheadY) top = foreheadY - (chinY - foreheadY) * EST.FOREHEAD_RATIO;
+  return top;
+}
+
+// 랜드마크(원본 픽셀) → 회전 좌표계의 가이드선 4개
+// hairPt: 머리카락 맨 위 점(원본 픽셀, 없으면 null). 정수리는 머리카락 끝보다 위일 수 없다.
+function guidesFromLandmarks(pts, angle, pivot, hairPt) {
+  const r = (p) => rotatePt(p, pivot, angle);
+  const a = r(pts.irisA), b = r(pts.irisB), c = r(pts.chin), f = r(pts.forehead), l = r(pts.faceL), rr = r(pts.faceR);
+  const eyeY = (a.y + b.y) / 2;
+  let top = estimateCrownY(eyeY, c.y, f.y);
+  const hair = hairPt ? r(hairPt).y : null;
+  if (hair != null && top < hair) top = hair;
+  return { top, chin: c.y, cx: (l.x + rr.x) / 2, hair: hair != null ? hair : top };
+}
+
+// 머리카락 마스크(0/1, mw×mh)에서 머리카락 맨 위 줄 찾기.
+// x0~x1 열만 세고, startY(이마)에서 위로 올라가며 이어진 머리카락의 끝을 찾는다.
+function hairTopRow(mask, mw, mh, x0, x1, startY, skinRows) {
+  x0 = Math.max(0, Math.floor(x0)); x1 = Math.min(mw - 1, Math.ceil(x1));
+  const need = Math.max(1, (x1 - x0 + 1) * HAIR.MIN_ROW_RATIO), gapMax = Math.max(2, Math.round(mh * HAIR.GAP_RATIO));
+  let found = -1, gap = 0;
+  for (let y = Math.min(mh - 1, Math.round(startY)); y >= 0; y--) {
+    let n = 0;
+    for (let x = x0, i = y * mw + x0; x <= x1; x++, i++) if (mask[i]) n++;
+    if (n >= need) { found = y; gap = 0; }
+    else if (found < 0) { if (startY - y > skinRows) return -1; }
+    else if (++gap > gapMax) break;
+  }
+  return found;
+}
+
+// 가이드선 → 크롭 상자 (회전 좌표계, 원본 픽셀 단위)
+// 머리카락 끝 위 여백을 hairMarginMm로 두고, 크기는 아래 둘 중 더 큰 얼굴이 되게 정한다:
+//   머리카락 끝~턱 = hairChinMinMm, 추정 정수리~턱 = headSafeMinMm. headMm을 주면 그 길이로 고정.
+function cropBox(g, hairMarginMm, spec, hairChinMm) {
+  const hair = Math.min(g.hair != null ? g.hair : g.top, g.top);
+  const head = g.chin - g.top, hc = g.chin - hair;
+  if (hairChinMm == null) {
+    hairChinMm = Math.min(spec.hairChinMaxMm, Math.max(spec.hairChinMm, spec.headSafeMinMm * hc / head));
+  }
+  const s = hc / hairChinMm; // 1mm당 원본 픽셀
+  const headMm = head / s;
+  const w = spec.photoWmm * s, h = spec.photoHmm * s;
+  return { x: g.cx - w / 2, y: hair - hairMarginMm * s, w, h, s, headMm, hairChinMm };
+}
+
+// 크롭 상자가 원본 사진 안에 있는지. 어느 쪽이 모자란지도 알려준다.
+function boxFit(box, angle, pivot, W, H) {
+  const eps = 0.5;
+  const v = { top: false, bottom: false, side: false };
+  const corners = [
+    { x: box.x, y: box.y, top: true }, { x: box.x + box.w, y: box.y, top: true },
+    { x: box.x, y: box.y + box.h, top: false }, { x: box.x + box.w, y: box.y + box.h, top: false },
+  ];
+  for (const c of corners) {
+    const p = rotatePt(c, pivot, -angle); // 원본 좌표로 되돌림
+    if (p.x < -eps || p.x > W + eps) v.side = true;
+    if (p.y < -eps || p.y > H + eps) v[c.top ? 'top' : 'bottom'] = true;
+  }
+  return { ok: !(v.top || v.bottom || v.side), ...v };
+}
+
+// 크롭 상자 중 원본 밖 면적 비율, 그리고 아래쪽 두 모서리가 원본 안인지 (배경 채우기용)
+function outsideInfo(box, angle, pivot, W, H) {
+  const nx = FILL.GRID, ny = Math.round(FILL.GRID * box.h / box.w);
+  let out = 0;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const p = rotatePt({ x: box.x + (i + 0.5) / nx * box.w, y: box.y + (j + 0.5) / ny * box.h }, pivot, -angle);
+    if (p.x < 0 || p.x > W || p.y < 0 || p.y > H) out++;
+  }
+  const inside = (x, y) => { const p = rotatePt({ x, y }, pivot, -angle); return p.x >= -0.5 && p.x <= W + 0.5 && p.y >= -0.5 && p.y <= H + 0.5; };
+  return { frac: out / (nx * ny), bottomIn: inside(box.x, box.y + box.h) && inside(box.x + box.w, box.y + box.h) };
+}
+
+// 처리 알고리즘: 안전한 크기로 배치 → 위가 모자라면 머리카락 위 여백을 0까지 줄여 봄
+// → 그래도 원본 밖으로 나가면 머리 35mm로 다시 → 그래도 안 되면 실패
+function planCrop(g, angle, pivot, W, H, hairMarginMm, spec, fill) {
+  if (!g || !(g.chin - g.top > 1)) return { box: null, fit: null, ok: false, raised: false, marginMm: hairMarginMm, fillFrac: 0 };
+  const tryM = (m, head) => { const box = cropBox(g, m, spec, head); return { box, fit: boxFit(box, angle, pivot, W, H), m }; };
+  const shrink = (head) => {
+    let r = tryM(hairMarginMm, head);
+    for (let m = hairMarginMm - 0.25; !r.fit.ok && r.fit.top && m >= -1e-9; m -= 0.25) {
+      const r2 = tryM(Math.max(0, m), head);
+      if (!r2.fit.top) { r = r2; break; }
+      r = r2;
+    }
+    return r;
+  };
+  // 배경 채우기를 켜면: 여백을 줄이지 않고, 아래쪽(몸)이 원본 안이고 빈 곳이 적으면 통과
+  if (fill) {
+    const r = tryM(hairMarginMm);
+    if (r.fit.ok) return { box: r.box, fit: r.fit, ok: true, raised: false, marginMm: r.m, fillFrac: 0 };
+    const o = outsideInfo(r.box, angle, pivot, W, H);
+    if (o.bottomIn && o.frac <= FILL.MAX_FRAC) {
+      return { box: r.box, fit: { ...r.fit, ok: true }, ok: true, raised: false, marginMm: r.m, fillFrac: o.frac };
+    }
+  }
+  let r = shrink(), raised = false;
+  if (!r.fit.ok && r.box.hairChinMm < spec.hairChinRetryMm) { r = shrink(spec.hairChinRetryMm); raised = true; }
+  return { box: r.box, fit: r.fit, ok: r.fit.ok, raised, marginMm: r.m, fillFrac: 0 };
+}
+
+// 출력 이미지 기준 위치 (검증용): 정수리·턱 y, 얼굴 중심 x (출력 픽셀)
+function outputGeometry(g, box, spec) {
+  const k = spec.outW / box.w;
+  const hair = g.hair != null ? Math.min(g.hair, g.top) : g.top;
+  return { topY: (g.top - box.y) * k, chinY: (g.chin - box.y) * k, hairY: (hair - box.y) * k, centerX: (g.cx - box.x) * k, headPx: (g.chin - g.top) * k };
+}
+
+// ---- 검사 등급 ----
+function gradeHead(mm, spec) {
+  if (mm < spec.headMinMm - 1e-9 || mm > spec.headMaxMm + 1e-9) return 'fail';
+  if (mm - spec.headMinMm <= CHECK.headWarnMm || spec.headMaxMm - mm <= CHECK.headWarnMm) return 'warn';
+  return 'pass';
+}
+// 정수리는 머리카락 끝(hi)과 추정 정수리(lo) 사이 어딘가. 둘 다 범위 안이면 판정은 둘 중 나쁜 쪽,
+// 한쪽만 벗어나면 '주의', 둘 다 같은 쪽으로 벗어나면 '실패'
+function gradeHeadRange(lo, hi, spec) {
+  const g = worst(gradeHead(lo, spec), gradeHead(hi, spec));
+  if (g !== 'fail') return g;
+  const overlap = lo <= spec.headMaxMm + 1e-9 && hi >= spec.headMinMm - 1e-9;
+  return overlap ? 'warn' : 'fail';
+}
+const gradeRes = (w) => (w >= CHECK.resPassPx ? 'pass' : w >= CHECK.resMinPx ? 'warn' : 'fail');
+const gradeTilt = (deg) => (Math.abs(deg) <= CHECK.tiltPassDeg ? 'pass' : Math.abs(deg) <= CHECK.tiltMaxDeg ? 'warn' : 'fail');
+const gradeFaces = (n) => (n === 1 ? 'pass' : 'fail');
+const grade3 = (v, pass, max) => (v < pass ? 'pass' : v < max ? 'warn' : 'fail');
+const worst = (...g) => (g.includes('fail') ? 'fail' : g.includes('warn') ? 'warn' : 'pass');
+// 표정 점수 → 등급과 이유
+function gradeExpr(e) {
+  const smile = grade3(e.smile, CHECK.smilePass, CHECK.smileMax);
+  const mouth = worst(grade3(e.jaw, CHECK.jawPass, CHECK.jawMax), grade3(e.pucker, CHECK.puckerPass, CHECK.puckerMax));
+  const eyes = grade3(e.blink, CHECK.blinkPass, CHECK.blinkMax);
+  const why = [smile !== 'pass' && '웃고 있습니다', mouth !== 'pass' && '입을 벌리거나 오므렸습니다', eyes !== 'pass' && '눈을 감았거나 가늘게 떴습니다'].filter(Boolean);
+  return { st: worst(smile, mouth, eyes), why };
+}
+const gradeYaw = (deg) => grade3(Math.abs(deg), CHECK.yawPassDeg, CHECK.yawMaxDeg);
+// 얼굴 모델의 4×4 변환 행렬(열 우선) → 고개 각도(도)
+function poseFromMatrix(m) {
+  return { yaw: Math.atan2(-m[2], Math.hypot(m[0], m[1])) / DEG, pitch: Math.atan2(m[6], m[10]) / DEG, roll: Math.atan2(m[1], m[0]) / DEG };
+}
+const gradeBright = (m) => (m >= CHECK.bgBrightPass ? 'pass' : m >= CHECK.bgBrightMin ? 'warn' : 'fail');
+const gradeStd = (sd) => (sd <= CHECK.bgStdPass ? 'pass' : sd <= CHECK.bgStdMax ? 'warn' : 'fail');
+const gradeSat = (s) => (s <= CHECK.bgSatPass ? 'pass' : s <= CHECK.bgSatMax ? 'warn' : 'fail');
+
+// 배경 샘플: 위쪽 양 모서리 + 양옆 띠(위쪽 일부)
+function bgStats(data, w, h) {
+  const strip = CHECK.bgStripPx;
+  const cornerW = Math.round(w * CHECK.bgCornerWidthRatio);
+  const sideH = Math.round(h * CHECK.bgSideHeightRatio);
+  const rects = [
+    [0, 0, cornerW, strip], [w - cornerW, 0, w, strip],        // 위쪽 양 모서리
+    [0, strip, strip, sideH], [w - strip, strip, w, sideH],    // 양옆 띠
+  ];
+  let n = 0, sum = 0, sum2 = 0, satSum = 0;
+  for (const [x0, y0, x1, y1] of rects) {
+    for (let y = y0; y < y1; y++) {
+      for (let x = x0; x < x1; x++) {
+        const i = (y * w + x) * 4, r = data[i], g = data[i + 1], b = data[i + 2];
+        const L = 0.299 * r + 0.587 * g + 0.114 * b;
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+        sum += L; sum2 += L * L; satSum += mx === 0 ? 0 : (mx - mn) / mx; n++;
+      }
+    }
+  }
+  const mean = sum / n;
+  return { mean, std: Math.sqrt(Math.max(0, sum2 / n - mean * mean)), sat: satSum / n, n };
+}
+
+// ---- 300DPI 기록 ----
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+  return t;
+})();
+function crc32(bytes) {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+// JPG: JFIF APP0의 단위(오프셋 13)=1, X·Y 밀도(14, 16)=dpi. APP0이 없으면 새로 넣는다.
+function setJpegDpi(bytes, dpi) {
+  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) throw new Error('JPEG 파일이 아닙니다');
+  const hi = (dpi >> 8) & 0xff, lo = dpi & 0xff;
+  const hasJfif = bytes[2] === 0xff && bytes[3] === 0xe0 &&
+    bytes[6] === 0x4a && bytes[7] === 0x46 && bytes[8] === 0x49 && bytes[9] === 0x46 && bytes[10] === 0x00;
+  if (hasJfif) {
+    const out = bytes.slice();
+    out[13] = 1; out[14] = hi; out[15] = lo; out[16] = hi; out[17] = lo;
+    return out;
+  }
+  const app0 = [0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x01, hi, lo, hi, lo, 0x00, 0x00];
+  const out = new Uint8Array(bytes.length + app0.length);
+  out.set(bytes.subarray(0, 2), 0); out.set(app0, 2); out.set(bytes.subarray(2), 2 + app0.length);
+  return out;
+}
+
+// PNG: IHDR 바로 뒤에 pHYs 청크(px/m, 단위 1)를 넣는다. 기존 pHYs는 지운다.
+function setPngDpi(bytes, dpi) {
+  const SIG = [137, 80, 78, 71, 13, 10, 26, 10];
+  for (let i = 0; i < 8; i++) if (bytes[i] !== SIG[i]) throw new Error('PNG 파일이 아닙니다');
+  const ppm = Math.round(dpi / 0.0254); // 300DPI → 11811
+  const chunk = new Uint8Array(21);
+  const dv = new DataView(chunk.buffer);
+  dv.setUint32(0, 9);
+  chunk.set([0x70, 0x48, 0x59, 0x73], 4); // 'pHYs'
+  dv.setUint32(8, ppm); dv.setUint32(12, ppm); chunk[16] = 1;
+  dv.setUint32(17, crc32(chunk.subarray(4, 17)));
+  const parts = [bytes.subarray(0, 8)];
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let p = 8;
+  while (p + 12 <= bytes.length) {
+    const len = view.getUint32(p);
+    const type = String.fromCharCode(bytes[p + 4], bytes[p + 5], bytes[p + 6], bytes[p + 7]);
+    const end = p + 12 + len;
+    if (type !== 'pHYs') parts.push(bytes.subarray(p, end));
+    if (type === 'IHDR') parts.push(chunk);
+    p = end;
+    if (type === 'IEND') break;
+  }
+  const total = parts.reduce((s, a) => s + a.length, 0);
+  const out = new Uint8Array(total);
+  let o = 0; for (const a of parts) { out.set(a, o); o += a.length; }
+  return out;
+}
+
+// 인화용 시트 배치: 2열 3행, 가운데 정렬
+function sheetLayout(spec, sheet) {
+  const tw = sheet.cols * spec.outW + (sheet.cols - 1) * sheet.gap;
+  const th = sheet.rows * spec.outH + (sheet.rows - 1) * sheet.gap;
+  const x0 = Math.floor((sheet.w - tw) / 2), y0 = Math.floor((sheet.h - th) / 2);
+  const pos = [];
+  for (let r = 0; r < sheet.rows; r++) for (let c = 0; c < sheet.cols; c++)
+    pos.push({ x: x0 + c * (spec.outW + sheet.gap), y: y0 + r * (spec.outH + sheet.gap) });
+  return pos;
+}
+// 마스크 줄이기: 0인 픽셀에서 r픽셀 안의 1을 0으로
+function erodeMask(m, w, h, r) {
+  for (let k = 0; k < r; k++) {
+    const src = m.slice();
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (!src[i]) continue;
+      if ((x > 0 && !src[i - 1]) || (x < w - 1 && !src[i + 1]) || (y > 0 && !src[i - w]) || (y < h - 1 && !src[i + w])) m[i] = 0;
+    }
+  }
+}
+
+// ---- 원본 밖 빈 곳을 배경으로 채우기 ----
+// data: RGBA (w×h), valid: 1이면 원본 픽셀, 0이면 채울 곳. data를 직접 고친다.
+// 1) 배경색과 비슷한 픽셀만 재료로 써서(머리카락·옷이 번지지 않게) 큰 흐름(밝기·색 변화)을 이어 붙이고
+// 2) 주변 배경의 잡티 세기만큼 잡티를 더해 매끈한 판처럼 보이지 않게 한다.
+function fillBackground(data, valid, w, h) {
+  const n = w * h;
+  let holes = 0;
+  for (let i = 0; i < n; i++) if (!valid[i]) holes++;
+  if (!holes) return 0;
+  // 배경 기준색: 위쪽 양옆 띠의 원본 픽셀 채널별 중앙값
+  const rows = Math.max(1, Math.round(h * FILL.BG_ROWS)), side = Math.max(1, Math.round(w * FILL.BG_COLS));
+  const hist = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)];
+  let cnt = 0;
+  for (let y = 0; y < rows; y++) for (let x = 0; x < w; x++) {
+    if (x >= side && x < w - side) continue;
+    const i = y * w + x;
+    if (valid[i]) { hist[0][data[i * 4]]++; hist[1][data[i * 4 + 1]]++; hist[2][data[i * 4 + 2]]++; cnt++; }
+  }
+  const med = (hh) => { let a = 0; for (let v = 0; v < 256; v++) { a += hh[v]; if (a * 2 >= cnt) return v; } return 255; };
+  const ref = cnt ? [med(hist[0]), med(hist[1]), med(hist[2])] : [255, 255, 255];
+  // 0층: 가중치 = 원본이면서 배경색과 가까운 정도
+  const s2 = 2 * FILL.BG_SIGMA * FILL.BG_SIGMA;
+  let lw = w, lh = h;
+  let R = new Float32Array(n), G = new Float32Array(n), B = new Float32Array(n), Wt = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    if (!valid[i]) continue;
+    const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
+    const d = (r - ref[0]) ** 2 + (g - ref[1]) ** 2 + (b - ref[2]) ** 2;
+    const wt = Math.exp(-d / s2);
+    R[i] = r * wt; G[i] = g * wt; B[i] = b * wt; Wt[i] = wt;
+  }
+  const levels = [{ w: lw, h: lh, R, G, B, Wt }];
+  // 끌어올리기: 2×2씩 합쳐 1×1이 될 때까지
+  while (lw > 1 || lh > 1) {
+    const nw = Math.max(1, Math.ceil(lw / 2)), nh = Math.max(1, Math.ceil(lh / 2));
+    const p = levels[levels.length - 1], q = { w: nw, h: nh, R: new Float32Array(nw * nh), G: new Float32Array(nw * nh), B: new Float32Array(nw * nh), Wt: new Float32Array(nw * nh) };
+    for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) {
+      const i = y * lw + x, j = (y >> 1) * nw + (x >> 1);
+      q.R[j] += p.R[i]; q.G[j] += p.G[i]; q.B[j] += p.B[i]; q.Wt[j] += p.Wt[i];
+    }
+    for (let j = 0; j < nw * nh; j++) { q.R[j] /= 4; q.G[j] /= 4; q.B[j] /= 4; q.Wt[j] /= 4; }
+    levels.push(q); lw = nw; lh = nh;
+  }
+  // 내려보내기: 위층의 색으로 빈 곳을 메우며 원래 크기까지
+  let top = levels[levels.length - 1];
+  let col = { w: top.w, h: top.h, c: new Float32Array(top.w * top.h * 3) };
+  for (let j = 0; j < top.w * top.h; j++) {
+    const wt = top.Wt[j];
+    col.c[j * 3] = wt > 1e-6 ? top.R[j] / wt : ref[0]; col.c[j * 3 + 1] = wt > 1e-6 ? top.G[j] / wt : ref[1]; col.c[j * 3 + 2] = wt > 1e-6 ? top.B[j] / wt : ref[2];
+  }
+  for (let l = levels.length - 2; l >= 0; l--) {
+    const L = levels[l], c = new Float32Array(L.w * L.h * 3), pw = col.w, ph = col.h;
+    for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
+      // 위층 색을 부드럽게(이중선형) 가져온다
+      const fx = Math.min(pw - 1, Math.max(0, (x + 0.5) / 2 - 0.5)), fy = Math.min(ph - 1, Math.max(0, (y + 0.5) / 2 - 0.5));
+      const x0 = Math.floor(fx), y0 = Math.floor(fy), x1 = Math.min(pw - 1, x0 + 1), y1 = Math.min(ph - 1, y0 + 1), ax = fx - x0, ay = fy - y0;
+      const i = y * L.w + x, wt = Math.min(1, L.Wt[i] * 4);
+      for (let k = 0; k < 3; k++) {
+        const up = (col.c[(y0 * pw + x0) * 3 + k] * (1 - ax) + col.c[(y0 * pw + x1) * 3 + k] * ax) * (1 - ay)
+                 + (col.c[(y1 * pw + x0) * 3 + k] * (1 - ax) + col.c[(y1 * pw + x1) * 3 + k] * ax) * ay;
+        const own = L.Wt[i] > 1e-6 ? [L.R, L.G, L.B][k][i] / L.Wt[i] : up;
+        c[i * 3 + k] = own * wt + up * (1 - wt);
+      }
+    }
+    col = { w: L.w, h: L.h, c };
+  }
+  // 주변 배경의 잡티 세기 (3×3 평균과의 차이, 배경색에 가까운 원본 픽셀만)
+  let sum = 0, sw = 0;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x;
+    if (!valid[i] || Wt[i] < 0.6) continue;
+    let m = 0, ok = true;
+    for (let dy = -1; dy <= 1 && ok; dy++) for (let dx = -1; dx <= 1; dx++) { const j = i + dy * w + dx; if (!valid[j]) { ok = false; break; } m += data[j * 4 + 1]; }
+    if (!ok) continue;
+    const d = data[i * 4 + 1] - m / 9; sum += d * d; sw++;
+  }
+  const grain = sw ? Math.sqrt(sum / sw) * 1.05 : 0;
+  // 채우기 + 잡티 (같은 사진이면 같은 결과가 나오게 고정된 난수)
+  let seed = FILL.SEED >>> 0;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const gauss = () => { let u = 0; for (let k = 0; k < 4; k++) u += rnd(); return (u - 2) * 1.7320508; };
+  for (let i = 0; i < n; i++) {
+    if (valid[i]) continue;
+    const e = gauss() * grain;
+    data[i * 4] = col.c[i * 3] + e; data[i * 4 + 1] = col.c[i * 3 + 1] + e; data[i * 4 + 2] = col.c[i * 3 + 2] + e; data[i * 4 + 3] = 255;
+  }
+  return holes;
+}
+
+// 사람 영역 중 가장 큰 덩어리(몸)와 그 가장자리만 남기고, 떨어진 작은 점들은 배경으로
+function keepMainBody(a, w, h) {
+  const n = w * h, lab = new Int32Array(n).fill(-1), stack = [];
+  let best = -1, bestSize = 0, id = 0;
+  for (let s0 = 0; s0 < n; s0++) {
+    if (lab[s0] !== -1 || a[s0] < 0.5) continue;
+    let size = 0; lab[s0] = id; stack.push(s0);
+    while (stack.length) {
+      const i = stack.pop(); size++;
+      const x = i % w, y = (i - x) / w;
+      if (x > 0 && lab[i - 1] === -1 && a[i - 1] >= 0.5) { lab[i - 1] = id; stack.push(i - 1); }
+      if (x < w - 1 && lab[i + 1] === -1 && a[i + 1] >= 0.5) { lab[i + 1] = id; stack.push(i + 1); }
+      if (y > 0 && lab[i - w] === -1 && a[i - w] >= 0.5) { lab[i - w] = id; stack.push(i - w); }
+      if (y < h - 1 && lab[i + w] === -1 && a[i + w] >= 0.5) { lab[i + w] = id; stack.push(i + w); }
+    }
+    if (size > bestSize) { bestSize = size; best = id; }
+    id++;
+  }
+  if (best < 0) return;
+  const keep = new Uint8Array(n);
+  for (let i = 0; i < n; i++) keep[i] = lab[i] === best ? 1 : 0;
+  // 몸 가장자리의 반투명(머리카락 끝 등)은 남기도록 몇 픽셀 넓힌다
+  for (let k = 0; k < WHITE.EDGE_KEEP_PX; k++) {
+    const src = keep.slice();
+    for (let i = 0; i < n; i++) {
+      if (src[i]) continue;
+      const x = i % w;
+      if ((x > 0 && src[i - 1]) || (x < w - 1 && src[i + 1]) || (i >= w && src[i - w]) || (i < n - w && src[i + w])) keep[i] = 1;
+    }
+  }
+  for (let i = 0; i < n; i++) if (!keep[i]) a[i] = 0;
+}
+
+// ---- 배경을 흰색으로 ----
+// data: RGBA (w×h), person: 사람(머리카락 포함)일 확률 0~1. data를 직접 고친다.
+// 경계 픽셀은 원래 배경색이 섞여 있으므로 그만큼 빼고 흰색과 다시 섞는다 (초록 테두리 방지).
+function whitenBackground(data, person, w, h) {
+  const n = w * h, a = new Float32Array(n);
+  for (let i = 0; i < n; i++) a[i] = Math.min(1, Math.max(0, (person[i] - WHITE.LO) / (WHITE.HI - WHITE.LO)));
+  keepMainBody(a, w, h);
+  // 원래 배경색 (확실한 배경 픽셀의 채널별 중앙값)
+  const hist = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)];
+  let cnt = 0;
+  for (let i = 0; i < n; i++) if (a[i] <= WHITE.BG_ALPHA) { hist[0][data[i * 4]]++; hist[1][data[i * 4 + 1]]++; hist[2][data[i * 4 + 2]]++; cnt++; }
+  const med = (hh) => { let s = 0; for (let v = 0; v < 256; v++) { s += hh[v]; if (s * 2 >= cnt) return v; } return 255; };
+  const bg = cnt ? [med(hist[0]), med(hist[1]), med(hist[2])] : [255, 255, 255];
+  for (let i = 0; i < n; i++) {
+    const ai = a[i];
+    if (ai >= 1) continue;
+    const j = i * 4;
+    if (ai <= 0) { data[j] = data[j + 1] = data[j + 2] = 255; data[j + 3] = 255; continue; }
+    const ad = Math.max(ai, WHITE.MIN_A);
+    for (let k = 0; k < 3; k++) {
+      const f = Math.min(255, Math.max(0, (data[j + k] - (1 - ad) * bg[k]) / ad));
+      data[j + k] = ai * f + (1 - ai) * 255;
+    }
+    data[j + 3] = 255;
+  }
+  return bg;
+}
+
+// @@CORE_END
+
+// =====================================================================
+// 화면 동작
+// =====================================================================
+const $ = (id) => document.getElementById(id);
+const COLORS = { hair: '#a855f7', top: '#ff4d4f', chin: '#3b82f6', cx: '#facc15' };
+const MANUAL_ITEMS = [
+  '입을 다문 무표정이고 눈을 뜨고 정면을 본다',
+  '얼굴과 어깨가 정면을 향한다',
+  '머리카락이 눈썹과 얼굴 윤곽을 가리지 않는다',
+  '모자, 머리띠, 이어폰을 착용하지 않았다',
+  '안경에 빛 반사가 없고 테가 눈을 가리지 않는다',
+  '얼굴과 배경에 그림자가 없다',
+  '최근 6개월 안에 찍은 실제 사진이다 (AI 생성·보정 사진은 여권 신청 불가)',
+];
+
+const S = {};
+let personSeg = null, hairSeg = null; // 배경 바꾸기용 모델 (불러온 뒤에만 채워짐)
+function resetState() {
+  Object.assign(S, {
+    img: null, W: 0, H: 0, disp: null, objectUrl: null,
+    detecting: false, detected: false, modelOk: null, faces: null, pts: null,
+    tiltRad: 0, autoAngle: 0, fineDeg: 0, pivot: { x: 0, y: 0 }, expr: null,
+    hairMarginMm: SPEC.hairMarginMm, guides: null, moved: { hair: false, top: false, chin: false, cx: false },
+    fill: $('fillBg').checked, whiten: $('whiteBg').checked && !!personSeg, hairPt: null, hairState: null, // hairState: 'ok' | 'cut'(원본 위끝에서 잘림) | 'none'(못 찾음) | 'off'(모델 없음)
+    plan: null, stats: null, modeMsg: null, view: { scale: 1, ox: 0, oy: 0 }, hqTimer: 0,
+  });
+}
+resetState();
+let token = 0;
+const angle = () => S.autoAngle + S.fineDeg * DEG;
+
+function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+
+// ---- 얼굴 감지 모델 (한 번만 불러온다) ----
+let visionPromise = null, landmarkerPromise = null, segmenterPromise = null;
+function getVision() {
+  if (!visionPromise) {
+    visionPromise = (async () => {
+      const mod = await import(MP.BUNDLE);
+      return { mod, files: await mod.FilesetResolver.forVisionTasks(MP.WASM) };
+    })();
+    visionPromise.catch(() => { visionPromise = null; });
+  }
+  return visionPromise;
+}
+// 머리카락 감지 모델. 실패해도 앱은 그대로 동작한다 (머리카락 끝 선을 직접 맞추면 됨).
+function getSegmenter() {
+  if (!segmenterPromise) {
+    segmenterPromise = (async () => {
+      const { mod, files } = await getVision();
+      return mod.ImageSegmenter.createFromOptions(files, {
+        baseOptions: { modelAssetPath: MP.HAIR_MODEL, delegate: 'CPU' },
+        runningMode: 'IMAGE', outputCategoryMask: true, outputConfidenceMasks: true,
+      });
+    })();
+    segmenterPromise.catch(() => { segmenterPromise = null; });
+  }
+  return segmenterPromise;
+}
+// 사람 오려내기 모델 (배경을 흰색으로 바꿀 때만 불러온다)
+let personPromise = null;
+function getPerson() {
+  if (!personPromise) {
+    personPromise = (async () => {
+      const { mod, files } = await getVision();
+      return mod.ImageSegmenter.createFromOptions(files, {
+        baseOptions: { modelAssetPath: MP.PERSON_MODEL, delegate: 'CPU' },
+        runningMode: 'IMAGE', outputCategoryMask: false, outputConfidenceMasks: true,
+      });
+    })();
+    personPromise.catch(() => { personPromise = null; });
+  }
+  return personPromise;
+}
+// 결과 크기 캔버스에서 사람(머리카락 포함)일 확률 지도
+function personMap(canvas) {
+  const w = canvas.width, h = canvas.height, out = new Float32Array(w * h);
+  const take = (seg, idx) => {
+    const r = seg.segment(canvas);
+    try {
+      const m = r.confidenceMasks[idx], d = m.getAsFloat32Array();
+      if (m.width === w && m.height === h) { for (let i = 0; i < w * h; i++) if (d[i] > out[i]) out[i] = d[i]; }
+      else for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const v = d[Math.min(m.height - 1, Math.floor(y * m.height / h)) * m.width + Math.min(m.width - 1, Math.floor(x * m.width / w))];
+        if (v > out[y * w + x]) out[y * w + x] = v;
+      }
+    } finally { r.close(); }
+  };
+  take(personSeg, 0);
+  if (hairSeg) take(hairSeg, 1);
+  return out;
+}
+function getLandmarker() {
+  if (!landmarkerPromise) {
+    landmarkerPromise = (async () => {
+      const { mod, files } = await getVision();
+      return mod.FaceLandmarker.createFromOptions(files, {
+        baseOptions: { modelAssetPath: MP.MODEL, delegate: 'CPU' },
+        runningMode: 'IMAGE', numFaces: PROC.NUM_FACES,
+        outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true,
+      });
+    })();
+    landmarkerPromise.catch(() => { landmarkerPromise = null; });
+  }
+  return landmarkerPromise;
+}
+function withTimeout(p, ms) {
+  return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+}
+
+// ---- 사진 불러오기 ----
+const BAD_FILE = 'JPG, PNG, WebP 사진만 넣을 수 있습니다.';
+async function decodeImage(file) {
+  if (typeof createImageBitmap === 'function') {
+    try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { /* 아래 방식으로 */ }
+  }
+  const url = URL.createObjectURL(file);
+  const im = new Image();
+  im.src = url;
+  try { await im.decode(); } catch (e) { URL.revokeObjectURL(url); throw e; }
+  S.objectUrl = url;
+  return im;
+}
+
+async function loadFile(file) {
+  if (!file) return;
+  const okType = /^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name || '');
+  if (!okType) return showUploadErr(BAD_FILE);
+  let img;
+  try { img = await decodeImage(file); } catch (e) {
+    return showUploadErr(/\.(heic|heif)$/i.test(file.name || '') || /hei[cf]/i.test(file.type)
+      ? BAD_FILE + ' 이 브라우저는 HEIC 사진을 열 수 없으니 JPG로 바꿔서 넣어 주세요.' : BAD_FILE);
+  }
+  const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
+  if (!W || !H) return showUploadErr(BAD_FILE);
+  await start(img, W, H);
+}
+
+async function start(img, W, H) {
+  const my = ++token;
+  if (S.objectUrl && S.img && S.img !== img) { /* 이전 사진 정리 */ }
+  const keepUrl = S.objectUrl;
+  resetState();
+  S.objectUrl = keepUrl;
+  S.img = img; S.W = W; S.H = H;
+  // 감지·화면 표시용 복사본 (긴 변 2048px 이하). 출력은 언제나 원본에서 자른다.
+  const f = Math.min(1, PROC.DETECT_MAX_SIDE / Math.max(W, H));
+  const dw = Math.max(1, Math.round(W * f)), dh = Math.max(1, Math.round(H * f));
+  S.disp = mkCanvas(dw, dh);
+  const dctx = S.disp.getContext('2d');
+  dctx.imageSmoothingEnabled = true; dctx.imageSmoothingQuality = 'high';
+  dctx.drawImage(img, 0, 0, dw, dh);
+  S.pivot = { x: W / 2, y: H / 2 };
+  $('rot').value = 0; $('margin').value = SPEC.hairMarginMm;
+  $('uploadView').hidden = true; $('workView').hidden = false; $('resetBtn').hidden = false;
+  $('afterSave').hidden = true; $('uploadErr').hidden = true;
+  setStep(2);
+  S.detecting = true;
+  setStatus('얼굴을 찾는 중…');
+  sizeStage(); fitView(); refresh();
+
+  let lm;
+  try { lm = await withTimeout(getLandmarker(), PROC.MODEL_TIMEOUT_MS); }
+  catch (e) { if (my === token) enterManual('model'); return; }
+  if (my !== token) return;
+  let res;
+  try { res = lm.detect(S.disp); } catch (e) { if (my === token) enterManual('model'); return; }
+  if (my !== token) return;
+  S.modelOk = true;
+  const faces = (res && res.faceLandmarks) || [];
+  S.faces = faces.length;
+  if (!faces.length) return enterManual('noface');
+  // 가장 큰 얼굴 고르기
+  let best = faces[0], bestArea = -1, bestIdx = 0;
+  for (const [fi, lmk] of faces.entries()) {
+    let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
+    for (const p of lmk) { if (p.x < x0) x0 = p.x; if (p.y < y0) y0 = p.y; if (p.x > x1) x1 = p.x; if (p.y > y1) y1 = p.y; }
+    const area = (x1 - x0) * (y1 - y0);
+    if (area > bestArea) { bestArea = area; best = lmk; bestIdx = fi; }
+  }
+  // 표정 점수와 고개 방향 (없으면 검사 안 함)
+  try {
+    const cat = Object.fromEntries(res.faceBlendshapes[bestIdx].categories.map((c) => [c.categoryName, c.score]));
+    const pose = poseFromMatrix(res.facialTransformationMatrixes[bestIdx].data);
+    S.expr = { smile: (cat.mouthSmileLeft + cat.mouthSmileRight) / 2, jaw: cat.jawOpen, pucker: Math.max(cat.mouthPucker, cat.mouthFunnel),
+      blink: (cat.eyeBlinkLeft + cat.eyeBlinkRight) / 2, yaw: pose.yaw };
+  } catch (e) { S.expr = null; }
+  const P = (i) => ({ x: best[i].x * W, y: best[i].y * H });
+  S.pts = { irisA: P(LM.IRIS_A), irisB: P(LM.IRIS_B), chin: P(LM.CHIN), forehead: P(LM.FOREHEAD), faceL: P(LM.FACE_L), faceR: P(LM.FACE_R) };
+  S.detected = true; S.detecting = false;
+  S.tiltRad = tiltOf(S.pts.irisA, S.pts.irisB);
+  S.autoAngle = -S.tiltRad;
+  S.pivot = { x: (S.pts.irisA.x + S.pts.irisB.x) / 2, y: (S.pts.irisA.y + S.pts.irisB.y) / 2 };
+  await findHair(my);
+  if (my !== token) return;
+  recomputeGuides();
+  setStatus(null);
+  fitToBox();
+  refresh();
+}
+
+// 머리카락 맨 위 점 찾기 (원본 좌표). 얼굴 주변만 잘라서 머리카락 모델에 넣는다.
+async function findHair(my) {
+  let seg;
+  try { seg = await withTimeout(getSegmenter(), PROC.MODEL_TIMEOUT_MS); } catch (e) { S.hairState = 'off'; return; }
+  if (my !== token) return;
+  const p = S.pts, fw = Math.hypot(p.faceR.x - p.faceL.x, p.faceR.y - p.faceL.y);
+  const cx = (p.faceL.x + p.faceR.x) / 2;
+  const x0 = Math.max(0, cx - fw * HAIR.REGION_SIDE), x1 = Math.min(S.W, cx + fw * HAIR.REGION_SIDE);
+  const y0 = Math.max(0, Math.min(p.forehead.y, p.irisA.y, p.irisB.y) - fw * HAIR.REGION_SIDE), y1 = Math.min(S.H, p.chin.y);
+  const rw = x1 - x0, rh = y1 - y0;
+  if (rw < 8 || rh < 8) { S.hairState = 'none'; return; }
+  const k = Math.min(1, 512 / Math.max(rw, rh));
+  const cw = Math.max(1, Math.round(rw * k)), ch = Math.max(1, Math.round(rh * k));
+  const c = mkCanvas(cw, ch), cctx = c.getContext('2d');
+  smooth(cctx);
+  cctx.drawImage(S.img, x0, y0, rw, rh, 0, 0, cw, ch);
+  let mask, mw, mh;
+  try {
+    const res = seg.segment(c);
+    const m = res.categoryMask;
+    mw = m.width; mh = m.height; mask = m.getAsUint8Array().slice();
+    res.close();
+  } catch (e) { S.hairState = 'off'; return; }
+  c.width = 0;
+  const sx = mw / rw, sy = mh / rh;
+  const half = (fw * HAIR.BAND) / 2;
+  const row = hairTopRow(mask, mw, mh, (cx - half - x0) * sx, (cx + half - x0) * sx, (p.forehead.y - y0) * sy, fw * HAIR.SKIN_RATIO * sy);
+  if (row < 0) { S.hairState = 'none'; S.hairPt = null; return; }
+  // 그 줄에서 머리카락이 있는 열들의 가운데
+  let sum = 0, n = 0;
+  const a = Math.max(0, Math.floor((cx - half - x0) * sx)), b = Math.min(mw - 1, Math.ceil((cx + half - x0) * sx));
+  for (let x = a; x <= b; x++) if (mask[row * mw + x]) { sum += x; n++; }
+  const hy = y0 + row / sy;
+  S.hairPt = { x: x0 + (n ? sum / n : (a + b) / 2) / sx, y: hy };
+  S.hairState = hy <= HAIR.EDGE_PX ? 'cut' : 'ok';
+}
+
+function enterManual(reason) {
+  S.detecting = false; S.detected = false; S.modelOk = reason !== 'model';
+  S.faces = reason === 'noface' ? 0 : null;
+  S.autoAngle = 0; S.pivot = { x: S.W / 2, y: S.H / 2 };
+  S.guides = { hair: S.H * 0.18, top: S.H * 0.22, chin: S.H * 0.62, cx: S.W / 2 };
+  S.modeMsg = reason === 'model'
+    ? '자동 감지를 쓸 수 없어 수동 모드로 바꿨습니다. 선 4개를 머리카락 끝, 정수리, 턱, 얼굴 가운데에 맞춰 주세요.'
+    : '얼굴을 찾지 못했습니다. 정면 얼굴이 크게 나온 사진을 넣거나, 선을 직접 맞춰 주세요.';
+  setStatus(null);
+  refresh();
+}
+
+function recomputeGuides() {
+  if (!S.detected) return;
+  const g = guidesFromLandmarks(S.pts, angle(), S.pivot, S.hairPt);
+  if (!S.guides) S.guides = g;
+  else for (const k of ['hair', 'top', 'chin', 'cx']) if (!S.moved[k]) S.guides[k] = g[k];
+  if (S.guides.hair > S.guides.top) S.guides.hair = S.guides.top;
+}
+
+// ---- 전체 갱신 ----
+function refresh() {
+  S.plan = S.guides ? planCrop(S.guides, angle(), S.pivot, S.W, S.H, S.hairMarginMm, SPEC, S.fill || S.whiten) : null;
+  $('rotOut').textContent = (S.detected ? `자동 ${fmtDeg(S.autoAngle / DEG)} + ` : '') + `조정 ${fmtDeg(S.fineDeg)}`;
+  $('marginOut').textContent = `${S.hairMarginMm.toFixed(1)}mm`;
+  drawWork();
+  renderPreview(false);
+  drawOverlay();
+  updateChecks();
+  clearTimeout(S.hqTimer);
+  S.hqTimer = setTimeout(() => { renderPreview(true); updateChecks(); }, PROC.HQ_DELAY_MS);
+}
+const fmtDeg = (d) => `${d >= 0 ? '+' : ''}${d.toFixed(1)}°`;
+
+// ---- 결과 이미지 그리기 ----
+function applyChain(ctx, k, box) {
+  const P = S.pivot;
+  ctx.setTransform(k, 0, 0, k, -box.x * k, -box.y * k);
+  ctx.translate(P.x, P.y); ctx.rotate(angle()); ctx.translate(-P.x, -P.y);
+}
+function smooth(ctx) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; }
+
+function renderTo(ctx, hq) {
+  const box = S.plan.box, OW = SPEC.outW, OH = SPEC.outH;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#d9d9d9'; ctx.fillRect(0, 0, OW, OH);
+  smooth(ctx);
+  const k = OW / box.w;
+  if (!hq) {
+    applyChain(ctx, k, box);
+    ctx.drawImage(S.disp, 0, 0, S.W, S.H);
+  } else if (k >= 0.5) {
+    applyChain(ctx, k, box);
+    ctx.drawImage(S.img, 0, 0, S.W, S.H);
+  } else {
+    // 단계적 축소: 원본 해상도로 자른 뒤, 목표의 2배 이내가 될 때까지 절반씩 줄인다
+    const f = Math.min(1, Math.sqrt(PROC.MAX_CANVAS_AREA / (box.w * box.h)));
+    let curW = box.w * f, curH = box.h * f;
+    let c = mkCanvas(Math.ceil(curW), Math.ceil(curH));
+    let cx = c.getContext('2d');
+    cx.fillStyle = '#d9d9d9'; cx.fillRect(0, 0, c.width, c.height);
+    smooth(cx); applyChain(cx, f, box); cx.drawImage(S.img, 0, 0, S.W, S.H);
+    while (curW > 2 * OW) {
+      const nw = curW / 2, nh = curH / 2;
+      const c2 = mkCanvas(Math.ceil(nw), Math.ceil(nh));
+      const x2 = c2.getContext('2d'); smooth(x2);
+      x2.drawImage(c, 0, 0, curW, curH, 0, 0, nw, nh);
+      c.width = 0; c = c2; curW = nw; curH = nh;
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(c, 0, 0, curW, curH, 0, 0, OW, OH);
+    c.width = 0;
+  }
+  ctx.restore();
+  let valid = null;
+  if (S.plan.fillFrac > 0) {
+    // 원본이 덮은 곳 표시: 같은 변환으로 원본 크기의 사각형을 그려 본다
+    const mc = mkCanvas(OW, OH), mx = mc.getContext('2d');
+    applyChain(mx, k, box); mx.fillStyle = '#000'; mx.fillRect(0, 0, S.W, S.H);
+    const md = mx.getImageData(0, 0, OW, OH).data;
+    valid = new Uint8Array(OW * OH);
+    for (let i = 0; i < OW * OH; i++) valid[i] = md[i * 4 + 3] === 255 ? 1 : 0;
+    mc.width = 0;
+    erodeMask(valid, OW, OH, FILL.EDGE_PX); // 경계에 섞인 회색 띠도 다시 채운다
+  }
+  if (S.whiten && personSeg) {
+    // 배경을 흰색으로: 빈 곳은 배경으로 보고 흰색이 된다
+    const pm = personMap(ctx.canvas);
+    if (valid) for (let i = 0; i < OW * OH; i++) if (!valid[i]) pm[i] = 0;
+    const id = ctx.getImageData(0, 0, OW, OH);
+    whitenBackground(id.data, pm, OW, OH);
+    ctx.putImageData(id, 0, 0);
+  } else if (valid) {
+    const id = ctx.getImageData(0, 0, OW, OH);
+    fillBackground(id.data, valid, OW, OH);
+    ctx.putImageData(id, 0, 0);
+  }
+}
+
+function renderPreview(hq) {
+  const ctx = $('out').getContext('2d', { willReadFrequently: true });
+  if (!S.plan || !S.plan.box) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#e6e6e6'; ctx.fillRect(0, 0, SPEC.outW, SPEC.outH);
+    S.stats = null; return;
+  }
+  renderTo(ctx, hq);
+  if (hq && S.plan.ok) {
+    const d = ctx.getImageData(0, 0, SPEC.outW, SPEC.outH).data;
+    S.stats = bgStats(d, SPEC.outW, SPEC.outH);
+  } else if (!S.plan.ok) S.stats = null;
+}
+
+function drawOverlay() {
+  const o = $('overlay').getContext('2d');
+  o.clearRect(0, 0, SPEC.outW, SPEC.outH);
+  if (!$('showGuide').checked || !S.plan || !S.plan.box) return;
+  const m = mmPx(SPEC), geo = outputGeometry(S.guides, S.plan.box, SPEC);
+  const y32 = geo.topY + SPEC.headMinMm * m, y36 = geo.topY + SPEC.headMaxMm * m;
+  o.fillStyle = 'rgba(34,197,94,0.28)'; o.fillRect(0, y32, SPEC.outW, y36 - y32);
+  o.strokeStyle = 'rgba(21,128,61,0.9)'; o.lineWidth = 1;
+  o.beginPath(); o.moveTo(0, y32); o.lineTo(SPEC.outW, y32); o.moveTo(0, y36); o.lineTo(SPEC.outW, y36); o.stroke();
+  o.setLineDash([6, 4]); o.lineWidth = 1.5;
+  o.strokeStyle = COLORS.hair; o.beginPath(); o.moveTo(0, geo.hairY); o.lineTo(SPEC.outW, geo.hairY); o.stroke();
+  o.strokeStyle = COLORS.top; o.beginPath(); o.moveTo(0, geo.topY); o.lineTo(SPEC.outW, geo.topY); o.stroke();
+  o.strokeStyle = COLORS.chin; o.beginPath(); o.moveTo(0, geo.chinY); o.lineTo(SPEC.outW, geo.chinY); o.stroke();
+  o.strokeStyle = 'rgba(250,204,21,0.95)'; o.beginPath(); o.moveTo(SPEC.outW / 2, 0); o.lineTo(SPEC.outW / 2, SPEC.outH); o.stroke();
+  o.setLineDash([]);
+  o.font = '600 13px system-ui, sans-serif'; o.fillStyle = 'rgba(21,128,61,1)';
+  o.fillText('턱 허용 범위 32~36mm', 6, y32 - 5);
+}
+
+// ---- 작업 영역 (원본) ----
+const stage = $('stage'), wc = $('workCanvas');
+function sizeStage() {
+  const r = stage.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  wc.width = Math.max(1, Math.round(r.width * dpr)); wc.height = Math.max(1, Math.round(r.height * dpr));
+}
+function stageSize() { const r = stage.getBoundingClientRect(); return { w: r.width, h: r.height }; }
+function fitView() {
+  if (!S.img) return;
+  const { w, h } = stageSize();
+  const sc = Math.min(w / S.W, h / S.H) * 0.96;
+  S.view = { scale: sc, ox: (w - S.W * sc) / 2, oy: (h - S.H * sc) / 2 };
+}
+// 감지 후: 크롭 상자 주변이 잘 보이게 맞춘다
+function fitToBox() {
+  const plan = S.guides && planCrop(S.guides, angle(), S.pivot, S.W, S.H, S.hairMarginMm, SPEC, S.fill || S.whiten);
+  if (!plan || !plan.box) return fitView();
+  const b = plan.box, { w, h } = stageSize();
+  const pad = 1.35, bw = b.w * pad, bh = b.h * pad;
+  let sc = Math.min(w / bw, h / bh);
+  sc = Math.min(sc, Math.min(w / S.W, h / S.H) * 4);
+  sc = Math.max(sc, Math.min(w / S.W, h / S.H) * 0.96);
+  const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+  S.view = { scale: sc, ox: w / 2 - cx * sc, oy: h / 2 - cy * sc };
+}
+
+function drawWork() {
+  const ctx = wc.getContext('2d'), dpr = window.devicePixelRatio || 1;
+  const { w, h } = stageSize(), v = S.view;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  if (!S.img) return;
+  ctx.save();
+  ctx.translate(v.ox, v.oy); ctx.scale(v.scale, v.scale);
+  ctx.translate(S.pivot.x, S.pivot.y); ctx.rotate(angle()); ctx.translate(-S.pivot.x, -S.pivot.y);
+  smooth(ctx);
+  const useOrig = v.scale * S.W > S.disp.width * 1.05 && S.img.width;
+  ctx.drawImage(useOrig ? S.img : S.disp, 0, 0, S.W, S.H);
+  ctx.restore();
+  if (!S.guides) return;
+  const sx = (x) => x * v.scale + v.ox, sy = (y) => y * v.scale + v.oy;
+  if (S.plan && S.plan.box) {
+    const b = S.plan.box, x = sx(b.x), y = sy(b.y), bw = b.w * v.scale, bh = b.h * v.scale;
+    ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.rect(x, y, bw, bh);
+    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fill('evenodd');
+    ctx.lineWidth = 2; ctx.strokeStyle = S.plan.ok ? '#ffffff' : '#ff3b3b';
+    ctx.strokeRect(x, y, bw, bh);
+  }
+  const g = S.guides;
+  const line = (key, horiz, pos, label) => {
+    ctx.strokeStyle = COLORS[key]; ctx.lineWidth = 2;
+    ctx.beginPath();
+    if (horiz) { ctx.moveTo(0, pos); ctx.lineTo(w, pos); } else { ctx.moveTo(pos, 0); ctx.lineTo(pos, h); }
+    ctx.stroke();
+    // 손잡이
+    const hx = horiz ? (key === 'hair' ? Math.max(24, w * 0.58) : Math.min(w - 70, Math.max(24, w * 0.12))) : pos, hy = horiz ? pos : Math.min(h - 24, h * 0.88);
+    ctx.fillStyle = COLORS[key]; ctx.beginPath(); ctx.arc(hx, hy, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.font = '600 12px system-ui, sans-serif';
+    const tw = ctx.measureText(label).width;
+    const lx = horiz ? hx + 14 : pos + 8, ly = horiz ? pos - 22 : 10;
+    ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(lx, ly, tw + 10, 18);
+    ctx.fillStyle = '#fff'; ctx.fillText(label, lx + 5, ly + 13);
+  };
+  line('cx', false, sx(g.cx), '얼굴 가운데');
+  line('hair', true, sy(g.hair), '머리카락 끝');
+  line('top', true, sy(g.top), '정수리');
+  line('chin', true, sy(g.chin), '턱 끝');
+}
+
+// ---- 끌기, 확대 ----
+const ptrs = new Map();
+let drag = null;
+function localXY(e) { const r = wc.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+function hitTest(x, y, type) {
+  if (!S.guides || S.detecting) return null;
+  const tol = type === 'mouse' ? 10 : 22, v = S.view, g = S.guides;
+  const cand = [
+    ['hair', Math.abs(y - (g.hair * v.scale + v.oy)) + 0.5],
+    ['top', Math.abs(y - (g.top * v.scale + v.oy))],
+    ['chin', Math.abs(y - (g.chin * v.scale + v.oy))],
+    ['cx', Math.abs(x - (g.cx * v.scale + v.ox))],
+  ].filter((c) => c[1] <= tol).sort((a, b) => a[1] - b[1]);
+  return cand.length ? cand[0][0] : null;
+}
+function zoomAt(x, y, factor) {
+  const v = S.view, base = Math.min(stageSize().w / S.W, stageSize().h / S.H);
+  const ns = Math.min(base * 40, Math.max(base * 0.5, v.scale * factor));
+  const fx = (x - v.ox) / v.scale, fy = (y - v.oy) / v.scale;
+  S.view = { scale: ns, ox: x - fx * ns, oy: y - fy * ns };
+  drawWork();
+}
+wc.addEventListener('pointerdown', (e) => {
+  if (!S.img) return;
+  wc.setPointerCapture(e.pointerId);
+  const p = localXY(e); ptrs.set(e.pointerId, p);
+  if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()];
+    drag = { type: 'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, mid0: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, view0: { ...S.view } };
+    return;
+  }
+  if (ptrs.size > 2) return;
+  const hit = hitTest(p.x, p.y, e.pointerType);
+  drag = hit ? { type: 'line', key: hit } : { type: 'pan', x0: p.x, y0: p.y, view0: { ...S.view } };
+  wc.style.cursor = hit ? (hit === 'cx' ? 'ew-resize' : 'ns-resize') : 'grabbing';
+  e.preventDefault();
+});
+wc.addEventListener('pointermove', (e) => {
+  if (!S.img) return;
+  const p = localXY(e);
+  if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, p);
+  if (!drag) {
+    const hit = e.pointerType === 'mouse' ? hitTest(p.x, p.y, 'mouse') : null;
+    wc.style.cursor = hit ? (hit === 'cx' ? 'ew-resize' : 'ns-resize') : 'grab';
+    return;
+  }
+  const v = S.view;
+  if (drag.type === 'line') {
+    const fx = (p.x - v.ox) / v.scale, fy = (p.y - v.oy) / v.scale, g = S.guides;
+    if (drag.key === 'hair') g.hair = Math.min(fy, g.top);
+    else if (drag.key === 'top') { g.top = Math.min(fy, g.chin - PROC.MIN_HEAD_PX); if (g.hair > g.top) { g.hair = g.top; S.moved.hair = true; } }
+    else if (drag.key === 'chin') g.chin = Math.max(fy, g.top + PROC.MIN_HEAD_PX);
+    else g.cx = fx;
+    S.moved[drag.key] = true;
+    refresh();
+  } else if (drag.type === 'pan') {
+    S.view = { ...drag.view0, ox: drag.view0.ox + p.x - drag.x0, oy: drag.view0.oy + p.y - drag.y0 };
+    drawWork();
+  } else if (drag.type === 'pinch' && ptrs.size >= 2) {
+    const [a, b] = [...ptrs.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y), mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const v0 = drag.view0, ns = v0.scale * d / drag.d0;
+    const fx = (drag.mid0.x - v0.ox) / v0.scale, fy = (drag.mid0.y - v0.oy) / v0.scale;
+    S.view = { scale: ns, ox: mid.x - fx * ns, oy: mid.y - fy * ns };
+    drawWork();
+  }
+});
+function endPtr(e) {
+  ptrs.delete(e.pointerId);
+  if (drag && drag.type === 'pinch' && ptrs.size === 1) {
+    const [p] = [...ptrs.values()];
+    drag = { type: 'pan', x0: p.x, y0: p.y, view0: { ...S.view } };
+    return;
+  }
+  if (ptrs.size === 0) { drag = null; wc.style.cursor = 'grab'; }
+}
+wc.addEventListener('pointerup', endPtr);
+wc.addEventListener('pointercancel', endPtr);
+wc.addEventListener('wheel', (e) => {
+  if (!S.img) return;
+  e.preventDefault();
+  const p = localXY(e);
+  zoomAt(p.x, p.y, Math.exp(-e.deltaY * 0.0015));
+}, { passive: false });
+$('zoomIn').onclick = () => { const { w, h } = stageSize(); zoomAt(w / 2, h / 2, 1.3); };
+$('zoomOut').onclick = () => { const { w, h } = stageSize(); zoomAt(w / 2, h / 2, 1 / 1.3); };
+$('zoomFit').onclick = () => { S.detected ? fitToBox() : fitView(); drawWork(); };
+
+let lastStageW = 0;
+new ResizeObserver(() => {
+  if (!S.img) return;
+  const { w } = stageSize();
+  sizeStage();
+  if (Math.abs(w - lastStageW) > 1) { lastStageW = w; S.detected ? fitToBox() : fitView(); }
+  drawWork();
+}).observe(stage);
+
+// ---- 조절 막대 ----
+$('rot').addEventListener('input', (e) => { S.fineDeg = +e.target.value; recomputeGuides(); refresh(); });
+$('margin').addEventListener('input', (e) => { S.hairMarginMm = +e.target.value; refresh(); });
+$('showGuide').addEventListener('change', drawOverlay);
+$('fillBg').addEventListener('change', (e) => { S.fill = e.target.checked; refresh(); });
+$('whiteBg').addEventListener('change', async (e) => {
+  if (!e.target.checked) { S.whiten = false; refresh(); return; }
+  if (!personSeg) {
+    setStatus('배경 바꾸기 기능을 불러오는 중…');
+    try {
+      personSeg = await withTimeout(getPerson(), PROC.MODEL_TIMEOUT_MS);
+      try { hairSeg = await withTimeout(getSegmenter(), PROC.MODEL_TIMEOUT_MS); } catch (er) { hairSeg = null; }
+    } catch (er) {
+      setStatus(null); e.target.checked = false;
+      const box = $('msg'); const p = document.createElement('p');
+      p.textContent = '배경 바꾸기 기능을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'; box.appendChild(p); box.hidden = false;
+      return;
+    }
+    setStatus(null);
+  }
+  S.whiten = $('whiteBg').checked;
+  refresh();
+});
+
+// ---- 검사 결과 ----
+const LABEL = { pass: '통과', warn: '주의', fail: '실패', na: '확인 안 됨' };
+function computeChecks() {
+  const out = [], p = S.plan;
+  if (S.detecting || !p) return out;
+  const box = p.box;
+  if (box) {
+    const lo = box.headMm, hi = box.hairChinMm;
+    const detail = hi - lo < 0.05 ? `${lo.toFixed(1)}mm (${Math.round(lo * mmPx(SPEC))}px)`
+      : `${lo.toFixed(1)}~${hi.toFixed(1)}mm (정수리 추정~머리카락 끝)`;
+    out.push({ name: '머리 길이', st: gradeHeadRange(lo, hi, SPEC), detail,
+      why: '머리 길이가 규격(32~36mm)을 벗어났을 수 있습니다. 머리카락 끝과 정수리 선을 확인하세요.' });
+    const hy = outputGeometry(S.guides, box, SPEC).hairY;
+    if (S.hairState === 'cut') out.push({ name: '머리카락', st: 'warn', detail: '원본에서 위가 잘림',
+      why: '원본 사진에서 머리 윗부분이 잘려 있습니다. 머리 위로 빈 공간이 있게 다시 찍어 주세요.' });
+    else if (hy < -0.5) out.push({ name: '머리카락', st: 'warn', detail: '위끝이 잘림',
+      why: '머리카락 윗부분이 사진 밖으로 나갑니다. 보라색 선이 머리카락 맨 위에 있는지 확인하세요.' });
+    else out.push({ name: '머리카락', st: S.detected && S.hairState !== 'ok' && !S.moved.hair ? 'na' : 'pass',
+      detail: S.detected && S.hairState !== 'ok' && !S.moved.hair ? '자동으로 못 찾음 (보라색 선을 맞춰 주세요)' : '다 보임' });
+    const cw = Math.round(box.w);
+    out.push({ name: '원본 해상도', st: gradeRes(cw), detail: `자른 너비 ${cw}px`,
+      why: '사진 해상도가 낮아 흐릿하게 나옵니다. 더 큰 사진을 쓰세요.' });
+  }
+  if (S.detected) {
+    const deg = S.tiltRad / DEG;
+    out.push({ name: '기울기', st: gradeTilt(deg), detail: Math.abs(deg) > CHECK.tiltPassDeg ? `${Math.abs(deg).toFixed(1)}° (자동으로 바로 세움)` : `${Math.abs(deg).toFixed(1)}°`,
+      why: `고개가 ${Math.abs(deg).toFixed(0)}° 기울어 있습니다. 고개를 똑바로 하고 다시 찍는 것이 좋습니다.` });
+  } else out.push({ name: '기울기', st: 'na', detail: '수동 모드' });
+  if (S.detected && S.expr) {
+    const ex = gradeExpr(S.expr);
+    out.push({ name: '표정', st: ex.st, detail: ex.st === 'pass' ? '무표정' : ex.why.join(', '),
+      why: `${ex.why.join(', ')}. 입을 다물고 무표정으로, 눈을 뜨고 찍어 주세요.` });
+    const yd = Math.abs(S.expr.yaw);
+    out.push({ name: '고개 방향', st: gradeYaw(S.expr.yaw), detail: yd < CHECK.yawPassDeg ? '정면' : `옆으로 ${Math.round(yd)}° 돌림`,
+      why: `고개가 옆으로 ${Math.round(yd)}° 돌아가 있습니다. 카메라를 정면으로 보고 찍어 주세요.` });
+  } else if (S.detected === false) out.push({ name: '표정·고개 방향', st: 'na', detail: '자동 감지 안 됨' });
+  if (S.faces == null) out.push({ name: '얼굴 수', st: 'na', detail: '자동 감지 안 됨' });
+  else out.push({ name: '얼굴 수', st: gradeFaces(S.faces), detail: `${S.faces}명`,
+    why: S.faces === 0 ? '사진에서 얼굴을 찾지 못했습니다.' : '사진에 여러 사람이 있습니다. 여권사진에는 한 사람만 나와야 합니다.' });
+  if (S.stats) {
+    out.push({ name: '배경 밝기', st: gradeBright(S.stats.mean), detail: `평균 ${Math.round(S.stats.mean)}`,
+      why: '배경이 어둡습니다. 밝은 흰 배경에서 찍어 주세요.' });
+    out.push({ name: '배경 고르기', st: gradeStd(S.stats.std), detail: `편차 ${S.stats.std.toFixed(1)}`,
+      why: '배경에 그림자나 얼룩, 무늬가 있습니다. 고른 흰 배경에서 찍어 주세요.' });
+    out.push({ name: '배경 색', st: gradeSat(S.stats.sat), detail: `채도 ${S.stats.sat.toFixed(2)}`,
+      why: '배경에 색이 섞여 있습니다. 흰 배경에서 찍어 주세요.' });
+  } else if (box) {
+    out.push({ name: '배경', st: 'na', detail: p.ok ? '계산 중' : '여백 부족으로 검사 못 함' });
+  }
+  if (box && S.whiten) out.push({ name: '배경 바꿈', st: 'warn', detail: '흰색으로 바꿈',
+    why: '배경을 흰색으로 바꿨습니다. 고친 사진이라 실제 신청에서는 반려될 수 있습니다. 머리카락 가장자리가 자연스러운지 확인하세요.' });
+  if (box && p.fillFrac > 0 && !S.whiten) out.push({ name: '배경 채움', st: 'warn', detail: `사진의 ${Math.max(1, Math.round(p.fillFrac * 100))}%를 채움`,
+    why: '원본 밖 빈 곳을 배경으로 채웠습니다. 고친 사진이라 실제 신청에서는 반려될 수 있습니다.' });
+  if (box) out.push({ name: '여백', st: p.ok ? 'pass' : 'fail', detail: p.ok
+    ? [p.raised && `얼굴을 조금 키움`, p.marginMm < S.hairMarginMm - 1e-9 && `머리카락 위 여백 ${p.marginMm.toFixed(2).replace(/0$/, '')}mm로 줄임`].filter(Boolean).join(', ') || '충분'
+    : '부족 (저장 불가)', why: marginMsg() });
+  return out;
+}
+function marginMsg() {
+  const f = S.plan && S.plan.fit;
+  if (!f || f.ok) return '';
+  const tiltDeg = S.detected ? Math.abs(S.tiltRad / DEG) : 0;
+  // 기울기 탓인지: 바로 세우지 않았다면 들어가는지 본다
+  if (S.detected && tiltDeg > CHECK.tiltPassDeg) {
+    const g0 = guidesFromLandmarks(S.pts, 0, S.pivot, S.hairPt);
+    const p0 = planCrop(g0, 0, S.pivot, S.W, S.H, S.hairMarginMm, SPEC, S.fill || S.whiten);
+    if (p0.ok) {
+      // 미세 조정 막대(±10°)로 갈 수 있는 가장 덜 세운 각도에서도 들어가는지
+      const maxFine = +$('rot').max * DEG, a = S.autoAngle, aMin = Math.abs(a) <= maxFine ? 0 : a - Math.sign(a) * maxFine;
+      const pm = planCrop(guidesFromLandmarks(S.pts, aMin, S.pivot, S.hairPt), aMin, S.pivot, S.W, S.H, S.hairMarginMm, SPEC, S.fill || S.whiten);
+      const hint = pm.ok ? ' (기울기 미세 조정 막대로 덜 세우면 저장할 수는 있지만, 얼굴이 기운 채로 나옵니다.)' : '';
+      return `고개가 ${Math.round(tiltDeg)}° 기울어 있어서, 바로 세우면 돌아간 사진의 모서리가 원본 밖으로 나갑니다. 고개를 똑바로 하고 다시 찍어 주세요.${hint}`;
+    }
+  }
+  const parts = [];
+  if (f.bottom && f.side) {
+    parts.push('얼굴이 너무 크게(가깝게) 찍혀서 사진에 들어갈 공간이 모자랍니다. 한두 걸음 물러나서 머리 위부터 가슴까지 나오게 다시 찍어 주세요.');
+    if (tiltDeg > CHECK.tiltMaxDeg) parts.push(`고개도 ${Math.round(tiltDeg)}° 기울어 있습니다.`);
+    return parts.join(' ');
+  }
+  if (f.bottom) parts.push('턱 아래(어깨)가 원본에 충분히 나오지 않았습니다. 가슴 위까지 나오게 찍어 주세요.');
+  if (f.side) parts.push('얼굴 양옆 공간이 부족합니다. 얼굴이 사진 가운데 오게, 조금 더 멀리서 찍어 주세요.');
+  if (f.top) parts.push(S.fill && !f.bottom && !f.side ? '채워야 할 빈 곳이 너무 넓어서 자연스럽게 채울 수 없습니다. 머리 위 공간을 두고 다시 찍어 주세요.'
+    : '머리 위 공간이 부족합니다. 머리 위로 빈 공간이 있게 찍거나, 머리카락 위 여백을 줄이거나, 아래 "빈 곳을 주변 배경으로 채우기"를 켜 보세요.');
+  if (tiltDeg > CHECK.tiltMaxDeg) parts.push(`고개도 ${Math.round(tiltDeg)}° 기울어 있어 바로 세우는 동안 공간이 더 모자랍니다.`);
+  return parts.join(' ');
+}
+
+function updateChecks() {
+  const list = computeChecks();
+  const ul = $('checks'); ul.textContent = '';
+  for (const c of list) {
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="badge b-${c.st}"></span><span class="name"></span><span class="detail"></span>`;
+    li.children[0].textContent = LABEL[c.st]; li.children[1].textContent = c.name; li.children[2].textContent = c.detail || '';
+    ul.appendChild(li);
+  }
+  if (!list.length) { const li = document.createElement('li'); li.textContent = S.detecting ? '얼굴을 찾는 중…' : '-'; ul.appendChild(li); }
+  const cnt = (st) => list.filter((c) => c.st === st).length;
+  $('checkSum').textContent = list.length ? `통과 ${cnt('pass')} · 주의 ${cnt('warn')} · 실패 ${cnt('fail')}` : '';
+
+  // 빨간 안내 상자
+  const msgs = [];
+  if (S.modeMsg) msgs.push(S.modeMsg);
+  if (S.faces > 1) msgs.push('사진에 여러 사람이 있습니다. 여권사진에는 한 사람만 나와야 합니다.');
+  if (S.plan && S.plan.box && !S.plan.ok) msgs.push(marginMsg());
+  const res = list.find((c) => c.name === '원본 해상도');
+  if (res && res.st === 'fail') msgs.push(res.why);
+  const box = $('msg'); box.textContent = '';
+  for (const m of msgs) { const p = document.createElement('p'); p.textContent = m; box.appendChild(p); }
+  box.hidden = msgs.length === 0;
+
+  // 저장 버튼
+  const canSave = !!(S.plan && S.plan.ok && !S.detecting);
+  for (const id of ['saveJpg', 'savePng', 'saveSheet']) $(id).disabled = !canSave;
+  const rs = $('saveReasons'); rs.textContent = '';
+  const fails = list.filter((c) => (c.st === 'fail' || c.name === '배경 채움' || c.name === '배경 바꿈') && c.why);
+  for (const c of fails) {
+    const p = document.createElement('p');
+    p.textContent = (c.name === '여백' ? '저장할 수 없음: ' : canSave ? '저장은 되지만 주의: ' : '주의: ') + c.why;
+    rs.appendChild(p);
+  }
+}
+
+// ---- 저장 ----
+function canvasBytes(c, type, q) {
+  return new Promise((res, rej) => c.toBlob((b) => (b ? b.arrayBuffer().then((ab) => res(new Uint8Array(ab)), rej) : rej(new Error('저장 실패'))), type, q));
+}
+function download(bytes, type, name) {
+  const url = URL.createObjectURL(new Blob([bytes], { type }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+function renderFinal() {
+  const c = mkCanvas(SPEC.outW, SPEC.outH);
+  renderTo(c.getContext('2d'), true);
+  return c;
+}
+async function buildFile(kind) {
+  if (!S.plan || !S.plan.ok) throw new Error('여백 부족');
+  const photo = renderFinal();
+  if (kind === 'jpg') return { bytes: setJpegDpi(await canvasBytes(photo, 'image/jpeg', PROC.JPEG_QUALITY), SPEC.dpi), type: 'image/jpeg', name: FILES.jpg };
+  if (kind === 'png') return { bytes: setPngDpi(await canvasBytes(photo, 'image/png'), SPEC.dpi), type: 'image/png', name: FILES.png };
+  const sheet = mkCanvas(SHEET.w, SHEET.h), sx = sheet.getContext('2d');
+  sx.fillStyle = '#fff'; sx.fillRect(0, 0, SHEET.w, SHEET.h);
+  const px = photo.getContext('2d').getImageData(0, 0, SPEC.outW, SPEC.outH);
+  sx.strokeStyle = SHEET.cutColor; sx.lineWidth = 1;
+  for (const p of sheetLayout(SPEC, SHEET)) {
+    sx.putImageData(px, p.x, p.y); // 확대·축소 없이 그대로
+    sx.strokeRect(p.x - 0.5, p.y - 0.5, SPEC.outW + 1, SPEC.outH + 1); // 사진 바로 바깥 1px 재단선
+  }
+  return { bytes: setJpegDpi(await canvasBytes(sheet, 'image/jpeg', PROC.JPEG_QUALITY), SPEC.dpi), type: 'image/jpeg', name: FILES.sheet };
+}
+async function save(kind) {
+  try {
+    const f = await buildFile(kind);
+    download(f.bytes, f.type, f.name);
+    $('afterSave').hidden = false;
+    setStep(3);
+  } catch (e) {
+    const box = $('msg'); const p = document.createElement('p');
+    p.textContent = '파일을 만들지 못했습니다. 다시 눌러 보거나 다른 브라우저로 열어 주세요.';
+    box.appendChild(p); box.hidden = false;
+  }
+}
+$('saveJpg').onclick = () => save('jpg');
+$('savePng').onclick = () => save('png');
+$('saveSheet').onclick = () => save('sheet');
+
+// ---- 사진 넣기, 처음부터 다시 ----
+function setStatus(t) { const s = $('status'); s.textContent = t || ''; s.hidden = !t; }
+function showUploadErr(t) {
+  $('uploadView').hidden = false; $('workView').hidden = true;
+  const e = $('uploadErr'); e.textContent = t; e.hidden = false;
+}
+$('fileInput').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; loadFile(f); });
+const drop = $('drop');
+['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, () => drop.classList.remove('over')));
+// 페이지 아무 곳에 떨어뜨려도 사진을 받는다 (브라우저가 파일을 열어 버리지 않게)
+window.addEventListener('dragover', (e) => e.preventDefault());
+window.addEventListener('drop', (e) => { e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) loadFile(f); });
+
+$('resetBtn').onclick = () => {
+  token++;
+  clearTimeout(S.hqTimer);
+  if (S.objectUrl) URL.revokeObjectURL(S.objectUrl);
+  if (S.img && S.img.close) S.img.close();
+  resetState();
+  $('workView').hidden = true; $('uploadView').hidden = false; $('resetBtn').hidden = true;
+  $('uploadErr').hidden = true; $('afterSave').hidden = true;
+  for (const el of document.querySelectorAll('#manualList input')) el.checked = false;
+  setStep(1);
+  window.scrollTo(0, 0);
+};
+
+// 단계 표시
+function setStep(n) {
+  [...$('steps').children].forEach((li, i) => {
+    li.classList.toggle('on', i + 1 === n);
+    li.classList.toggle('done', i + 1 < n);
+  });
+}
+
+// 홈 화면 아이콘(아이폰용 PNG)을 SVG 아이콘에서 만들어 둔다. 기기에 저장하는 것은 없다.
+(async () => {
+  try {
+    const svgUrl = document.querySelector('link[rel="icon"]').href;
+    const im = new Image(); im.src = svgUrl; await im.decode();
+    const c = mkCanvas(180, 180), x = c.getContext('2d');
+    x.fillStyle = '#6366f1'; x.fillRect(0, 0, 180, 180);
+    x.drawImage(im, 0, 0, 180, 180);
+    $('appleIcon').href = c.toDataURL('image/png');
+  } catch (e) { /* 아이콘이 없어도 앱은 그대로 동작 */ }
+})();
+
+// 사용자 확인 목록
+for (const t of MANUAL_ITEMS) {
+  const li = document.createElement('li');
+  li.innerHTML = '<label class="chk"><input type="checkbox"><span></span></label>';
+  li.querySelector('span').textContent = t;
+  $('manualList').appendChild(li);
+}
+
+// 개발 확인용 (화면에는 영향 없음)
+window.__passport = { S, loadFile, buildFile, planCrop, outputGeometry, SPEC };
+</script>
+</body>
+</html>
