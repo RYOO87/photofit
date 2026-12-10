@@ -311,7 +311,7 @@
       </div>
       <label class="chk"><input type="checkbox" id="whiteBg"> 배경을 흰색으로 바꾸기 (사람만 남기고 뒤를 흰색으로, 빈 곳도 흰색으로 채움)</label>
       <label class="chk"><input type="checkbox" id="fillBg"> 원본 밖 빈 곳을 주변 배경으로 채우기 (머리 위 공간이 모자랄 때)</label>
-      <p class="hint" id="fillHint">두 기능 모두 사진을 고친 것이 되므로 실제 신청에서는 반려될 수 있습니다. 가능하면 흰 벽 앞에서, 머리 위 공간을 두고 다시 찍어 주세요.</p>
+      <p class="hint" id="fillHint">두 기능을 쓴 사진은 실제 여권 신청에 낼 수 없습니다(외교부 기준: 배경을 지우거나 합성한 사진은 제출 불가). 가능하면 흰 벽 앞에서, 머리 위 공간을 두고 다시 찍어 주세요.</p>
     </div>
 
     <div class="card">
@@ -353,21 +353,22 @@ const SPECS = {
     name: '대한민국 여권 (외교부 여권사진 규격 안내, 2022.10.)',
     photoWmm: 35, photoHmm: 45,       // 사진 크기
     outW: 413, outH: 531, dpi: 300,   // 출력 픽셀과 해상도
-    // 배치 기준은 외교부 안내서의 적합 견본 사진을 잰 값에 맞춤:
+    // 참고: 외교부 안내서의 적합 견본 사진을 잰 값
     //   머리카락 끝 약 1mm, 눈 약 18mm, 턱 약 34.5mm(턱 아래 약 10.5mm로 어깨가 보임)
-    headMinMm: 32, headMaxMm: 36,     // 머리 길이 (정수리~턱) 허용 범위
-    // 정수리는 머리카락에 가려 추정값이라, 실제로 잰 머리카락 끝~턱 길이로 크기를 정한다.
-    //   기본: 머리카락 끝~턱 hairChinMm (32~36 가운데). 추정 정수리~턱이 headSafeMinMm보다
-    //   짧으면 hairChinMaxMm까지 키운다. 원본 공간이 모자라면 hairChinRetryMm까지만.
-    hairChinMm: 34.5, hairChinMaxMm: 35.5, headSafeMinMm: 33, hairChinRetryMm: 36,
+    // 머리 길이 = 정수리(머리카락을 제외한 머리 최상부)~턱. 외교부 안내서의 정의 그대로.
+    headMinMm: 32, headMaxMm: 36,     // 허용 범위
+    headTargetMm: 34,                 // 항상 가운데를 노린다 (정수리는 추정값이라 양쪽 2mm 여유)
+    headStepMm: 0.5,                  // 원본 공간이 모자랄 때 이만큼씩 키워 본다 (headMaxMm까지)
     hairMarginMm: 2, hairMarginMinMm: 0, hairMarginMaxMm: 4, // 머리카락 끝 위 여백
   },
 };
 const SPEC = SPECS.KR;
 
-// 정수리 추정 비율 (눈은 정수리와 턱의 가운데쯤). 외교부 견본 사진들과 맞는 값.
-// 머리카락 끝을 찾으면 정수리는 그보다 위로 갈 수 없게 막는다.
-const EST = { EYE_MID_RATIO: 1.0, FOREHEAD_RATIO: 0.18 };
+// 정수리(머리카락을 제외한 머리 최상부) 추정.
+// 머리카락 끝을 찾으면: 머리카락 끝~턱 길이의 HAIR_RATIO만큼 아래를 정수리로 본다.
+//   외교부 안내서 적합 예시의 눈금선으로 잰 값: 남성 0.063, 여성 0.02, 아이 0 → 셋 다 규격 안에 드는 값.
+// 머리카락 끝을 못 찾으면: 눈이 정수리와 턱의 가운데쯤이라고 본다 (덜 정확함).
+const EST = { EYE_MID_RATIO: 1.0, FOREHEAD_RATIO: 0.18, HAIR_RATIO: 0.035 };
 
 // 원본 밖 빈 곳을 배경으로 채우기 (선택 기능)
 const FILL = {
@@ -395,11 +396,13 @@ const HAIR = {
   MIN_ROW_RATIO: 0.04,// 한 줄에서 머리카락 비율이 이 이상이면 머리카락 줄
   GAP_RATIO: 0.03,    // 머리카락 줄 사이 빈 줄 허용 (영역 높이 대비)
   SKIN_RATIO: 0.6,    // 이마에서 머리카락이 시작되기까지 허용 거리 (얼굴 너비 대비)
+  PERSON_MIN: 0.5,    // 사람일 확률이 이 이상이면 머리로 침 (머리카락 모델이 놓친 곳 보완)
   EDGE_PX: 3,         // 원본 위끝에서 이만큼 안이면 '원본에서 잘림'
 };
 
 // MediaPipe Face Landmarker 랜드마크 번호
-const LM = { IRIS_A: 468, IRIS_B: 473, CHIN: 152, FOREHEAD: 10, FACE_L: 234, FACE_R: 454 };
+const LM = { IRIS_A: 468, IRIS_B: 473, CHIN: 152, FOREHEAD: 10, FACE_L: 234, FACE_R: 454,
+  LIP_UP: 13, LIP_DOWN: 14, MOUTH_L: 61, MOUTH_R: 291 };
 
 // 자동 품질 검사 기준
 const CHECK = {
@@ -407,13 +410,14 @@ const CHECK = {
   resPassPx: 826, resMinPx: 413,         // 원본 크롭 너비
   tiltPassDeg: 2, tiltMaxDeg: 10,        // 보정 전 기울기
   // 표정·고개 방향 (얼굴 모델의 표정 점수 0~1, 고개 좌우 각도)
-  // 정상 견본 사진들: 웃음 0~0.02, 입 벌림 0~0.03, 입 오므림 0~0.34, 눈 감음 0~0.21, 좌우 1° 이하
-  smilePass: 0.15, smileMax: 0.35,       // 웃음
-  jawPass: 0.12, jawMax: 0.25,           // 입 벌림
-  puckerPass: 0.5, puckerMax: 0.7,       // 입 오므림 ("오" 모양)
-  blinkPass: 0.5, blinkMax: 0.7,         // 눈 감음
+  // 외교부 안내서 예시로 정함. 적합(○): 웃음 0, 입술 간격 0.015 이하, 입 너비 0.72 이상
+  //   부적합(×) 치아 보임: 입술 간격 0.073~0.111 / 입 벌림: 0.30 / 미소: 웃음 0.24~0.73
+  smilePass: 0.1, smileMax: 0.2,         // 웃음 점수
+  lipPass: 0.05, lipMax: 0.07,           // 입술 사이 간격 ÷ 입 너비 (입 벌림, 치아 보임)
+  mouthWPass: 0.63, mouthWMin: 0.56,     // 입 너비 ÷ 두 눈 사이 (입을 "오" 모양으로 오므리면 작아짐)
+  blinkPass: 0.35, blinkMax: 0.5,        // 눈 감음
   yawPassDeg: 4, yawMaxDeg: 8,           // 고개 좌우로 돌림
-  bgBrightPass: 235, bgBrightMin: 200,   // 배경 밝기 평균 (0~255)
+  bgBrightPass: 248, bgBrightMin: 242,   // 배경 밝기 평균 (0~255). 안내서 예시: ○ 255, × 227·240
   bgStdPass: 8, bgStdMax: 20,            // 배경 밝기 표준편차
   bgSatPass: 0.08, bgSatMax: 0.15,       // 배경 채도 평균 (HSV, 0~1)
   bgStripPx: 20,                         // 배경 샘플 띠 너비
@@ -472,14 +476,14 @@ function estimateCrownY(eyeY, chinY, foreheadY) {
 }
 
 // 랜드마크(원본 픽셀) → 회전 좌표계의 가이드선 4개
-// hairPt: 머리카락 맨 위 점(원본 픽셀, 없으면 null). 정수리는 머리카락 끝보다 위일 수 없다.
+// hairPt: 머리카락 맨 위 점(원본 픽셀, 없으면 null).
 function guidesFromLandmarks(pts, angle, pivot, hairPt) {
   const r = (p) => rotatePt(p, pivot, angle);
   const a = r(pts.irisA), b = r(pts.irisB), c = r(pts.chin), f = r(pts.forehead), l = r(pts.faceL), rr = r(pts.faceR);
   const eyeY = (a.y + b.y) / 2;
   let top = estimateCrownY(eyeY, c.y, f.y);
   const hair = hairPt ? r(hairPt).y : null;
-  if (hair != null && top < hair) top = hair;
+  if (hair != null) top = hair + (c.y - hair) * EST.HAIR_RATIO;
   return { top, chin: c.y, cx: (l.x + rr.x) / 2, hair: hair != null ? hair : top };
 }
 
@@ -500,18 +504,12 @@ function hairTopRow(mask, mw, mh, x0, x1, startY, skinRows) {
 }
 
 // 가이드선 → 크롭 상자 (회전 좌표계, 원본 픽셀 단위)
-// 머리카락 끝 위 여백을 hairMarginMm로 두고, 크기는 아래 둘 중 더 큰 얼굴이 되게 정한다:
-//   머리카락 끝~턱 = hairChinMinMm, 추정 정수리~턱 = headSafeMinMm. headMm을 주면 그 길이로 고정.
-function cropBox(g, hairMarginMm, spec, hairChinMm) {
+// 크기는 정수리~턱이 headMm(기본 34mm)가 되게, 세로 위치는 머리카락 끝 위 여백이 hairMarginMm가 되게 정한다.
+function cropBox(g, hairMarginMm, spec, headMm = spec.headTargetMm) {
   const hair = Math.min(g.hair != null ? g.hair : g.top, g.top);
-  const head = g.chin - g.top, hc = g.chin - hair;
-  if (hairChinMm == null) {
-    hairChinMm = Math.min(spec.hairChinMaxMm, Math.max(spec.hairChinMm, spec.headSafeMinMm * hc / head));
-  }
-  const s = hc / hairChinMm; // 1mm당 원본 픽셀
-  const headMm = head / s;
+  const s = (g.chin - g.top) / headMm; // 1mm당 원본 픽셀
   const w = spec.photoWmm * s, h = spec.photoHmm * s;
-  return { x: g.cx - w / 2, y: hair - hairMarginMm * s, w, h, s, headMm, hairChinMm };
+  return { x: g.cx - w / 2, y: hair - hairMarginMm * s, w, h, s, headMm };
 }
 
 // 크롭 상자가 원본 사진 안에 있는지. 어느 쪽이 모자란지도 알려준다.
@@ -543,7 +541,7 @@ function outsideInfo(box, angle, pivot, W, H) {
 }
 
 // 처리 알고리즘: 안전한 크기로 배치 → 위가 모자라면 머리카락 위 여백을 0까지 줄여 봄
-// → 그래도 원본 밖으로 나가면 머리 35mm로 다시 → 그래도 안 되면 실패
+// → 그래도 원본 밖으로 나가면 머리를 36mm까지 조금씩 키워 봄 → 그래도 안 되면 실패
 function planCrop(g, angle, pivot, W, H, hairMarginMm, spec, fill) {
   if (!g || !(g.chin - g.top > 1)) return { box: null, fit: null, ok: false, raised: false, marginMm: hairMarginMm, fillFrac: 0 };
   const tryM = (m, head) => { const box = cropBox(g, m, spec, head); return { box, fit: boxFit(box, angle, pivot, W, H), m }; };
@@ -566,7 +564,7 @@ function planCrop(g, angle, pivot, W, H, hairMarginMm, spec, fill) {
     }
   }
   let r = shrink(), raised = false;
-  if (!r.fit.ok && r.box.hairChinMm < spec.hairChinRetryMm) { r = shrink(spec.hairChinRetryMm); raised = true; }
+  for (let h = spec.headTargetMm + spec.headStepMm; !r.fit.ok && h <= spec.headMaxMm + 1e-9; h += spec.headStepMm) { r = shrink(h); raised = true; }
   return { box: r.box, fit: r.fit, ok: r.fit.ok, raised, marginMm: r.m, fillFrac: 0 };
 }
 
@@ -583,14 +581,6 @@ function gradeHead(mm, spec) {
   if (mm - spec.headMinMm <= CHECK.headWarnMm || spec.headMaxMm - mm <= CHECK.headWarnMm) return 'warn';
   return 'pass';
 }
-// 정수리는 머리카락 끝(hi)과 추정 정수리(lo) 사이 어딘가. 둘 다 범위 안이면 판정은 둘 중 나쁜 쪽,
-// 한쪽만 벗어나면 '주의', 둘 다 같은 쪽으로 벗어나면 '실패'
-function gradeHeadRange(lo, hi, spec) {
-  const g = worst(gradeHead(lo, spec), gradeHead(hi, spec));
-  if (g !== 'fail') return g;
-  const overlap = lo <= spec.headMaxMm + 1e-9 && hi >= spec.headMinMm - 1e-9;
-  return overlap ? 'warn' : 'fail';
-}
 const gradeRes = (w) => (w >= CHECK.resPassPx ? 'pass' : w >= CHECK.resMinPx ? 'warn' : 'fail');
 const gradeTilt = (deg) => (Math.abs(deg) <= CHECK.tiltPassDeg ? 'pass' : Math.abs(deg) <= CHECK.tiltMaxDeg ? 'warn' : 'fail');
 const gradeFaces = (n) => (n === 1 ? 'pass' : 'fail');
@@ -599,10 +589,10 @@ const worst = (...g) => (g.includes('fail') ? 'fail' : g.includes('warn') ? 'war
 // 표정 점수 → 등급과 이유
 function gradeExpr(e) {
   const smile = grade3(e.smile, CHECK.smilePass, CHECK.smileMax);
-  const mouth = worst(grade3(e.jaw, CHECK.jawPass, CHECK.jawMax), grade3(e.pucker, CHECK.puckerPass, CHECK.puckerMax));
+  const open = grade3(e.lip, CHECK.lipPass, CHECK.lipMax), round = grade3(-e.mouthW, -CHECK.mouthWPass, -CHECK.mouthWMin);
   const eyes = grade3(e.blink, CHECK.blinkPass, CHECK.blinkMax);
-  const why = [smile !== 'pass' && '웃고 있습니다', mouth !== 'pass' && '입을 벌리거나 오므렸습니다', eyes !== 'pass' && '눈을 감았거나 가늘게 떴습니다'].filter(Boolean);
-  return { st: worst(smile, mouth, eyes), why };
+  const why = [smile !== 'pass' && '웃고 있습니다', open !== 'pass' && '입이 벌어졌거나 이가 보입니다', round !== 'pass' && '입을 오므렸습니다', eyes !== 'pass' && '눈을 감았거나 가늘게 떴습니다'].filter(Boolean);
+  return { st: worst(smile, open, round, eyes), why };
 }
 const gradeYaw = (deg) => grade3(Math.abs(deg), CHECK.yawPassDeg, CHECK.yawMaxDeg);
 // 얼굴 모델의 4×4 변환 행렬(열 우선) → 고개 각도(도)
@@ -1053,7 +1043,9 @@ async function start(img, W, H) {
   try {
     const cat = Object.fromEntries(res.faceBlendshapes[bestIdx].categories.map((c) => [c.categoryName, c.score]));
     const pose = poseFromMatrix(res.facialTransformationMatrixes[bestIdx].data);
-    S.expr = { smile: (cat.mouthSmileLeft + cat.mouthSmileRight) / 2, jaw: cat.jawOpen, pucker: Math.max(cat.mouthPucker, cat.mouthFunnel),
+    const dist = (i, j) => Math.hypot((best[i].x - best[j].x) * W, (best[i].y - best[j].y) * H);
+    const mw = dist(LM.MOUTH_L, LM.MOUTH_R);
+    S.expr = { smile: (cat.mouthSmileLeft + cat.mouthSmileRight) / 2, lip: dist(LM.LIP_UP, LM.LIP_DOWN) / mw, mouthW: mw / dist(LM.IRIS_A, LM.IRIS_B),
       blink: (cat.eyeBlinkLeft + cat.eyeBlinkRight) / 2, yaw: pose.yaw };
   } catch (e) { S.expr = null; }
   const P = (i) => ({ x: best[i].x * W, y: best[i].y * H });
@@ -1072,8 +1064,9 @@ async function start(img, W, H) {
 
 // 머리카락 맨 위 점 찾기 (원본 좌표). 얼굴 주변만 잘라서 머리카락 모델에 넣는다.
 async function findHair(my) {
-  let seg;
-  try { seg = await withTimeout(getSegmenter(), PROC.MODEL_TIMEOUT_MS); } catch (e) { S.hairState = 'off'; return; }
+  // 머리카락 모델은 검은 머리의 윗부분을 놓칠 때가 있어서 사람 윤곽 모델과 합쳐서 본다. 하나만 있어도 동작한다.
+  const [seg, person] = await Promise.all([getSegmenter(), getPerson()].map((p) => withTimeout(p, PROC.MODEL_TIMEOUT_MS).catch(() => null)));
+  if (!seg && !person) { if (my === token) S.hairState = 'off'; return; }
   if (my !== token) return;
   const p = S.pts, fw = Math.hypot(p.faceR.x - p.faceL.x, p.faceR.y - p.faceL.y);
   const cx = (p.faceL.x + p.faceR.x) / 2;
@@ -1086,13 +1079,17 @@ async function findHair(my) {
   const c = mkCanvas(cw, ch), cctx = c.getContext('2d');
   smooth(cctx);
   cctx.drawImage(S.img, x0, y0, rw, rh, 0, 0, cw, ch);
-  let mask, mw, mh;
-  try {
-    const res = seg.segment(c);
-    const m = res.categoryMask;
-    mw = m.width; mh = m.height; mask = m.getAsUint8Array().slice();
-    res.close();
-  } catch (e) { S.hairState = 'off'; return; }
+  const mw = cw, mh = ch, mask = new Uint8Array(mw * mh);
+  const add = (sg, idx) => {
+    const res = sg.segment(c);
+    try {
+      const m = res.confidenceMasks[idx], d = m.getAsFloat32Array();
+      for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) {
+        if (d[Math.floor(y * m.height / mh) * m.width + Math.floor(x * m.width / mw)] >= HAIR.PERSON_MIN) mask[y * mw + x] = 1;
+      }
+    } finally { res.close(); }
+  };
+  try { if (seg) add(seg, 1); if (person) add(person, 0); } catch (e) { S.hairState = 'off'; return; }
   c.width = 0;
   const sx = mw / rw, sy = mh / rh;
   const half = (fw * HAIR.BAND) / 2;
@@ -1236,7 +1233,7 @@ function drawOverlay() {
   o.strokeStyle = 'rgba(250,204,21,0.95)'; o.beginPath(); o.moveTo(SPEC.outW / 2, 0); o.lineTo(SPEC.outW / 2, SPEC.outH); o.stroke();
   o.setLineDash([]);
   o.font = '600 13px system-ui, sans-serif'; o.fillStyle = 'rgba(21,128,61,1)';
-  o.fillText('턱 허용 범위 32~36mm', 6, y32 - 5);
+  o.fillText('턱 허용 범위 (정수리에서 32~36mm)', 6, y32 - 5);
 }
 
 // ---- 작업 영역 (원본) ----
@@ -1437,11 +1434,9 @@ function computeChecks() {
   if (S.detecting || !p) return out;
   const box = p.box;
   if (box) {
-    const lo = box.headMm, hi = box.hairChinMm;
-    const detail = hi - lo < 0.05 ? `${lo.toFixed(1)}mm (${Math.round(lo * mmPx(SPEC))}px)`
-      : `${lo.toFixed(1)}~${hi.toFixed(1)}mm (정수리 추정~머리카락 끝)`;
-    out.push({ name: '머리 길이', st: gradeHeadRange(lo, hi, SPEC), detail,
-      why: '머리 길이가 규격(32~36mm)을 벗어났을 수 있습니다. 머리카락 끝과 정수리 선을 확인하세요.' });
+    const mm = box.headMm, px = Math.round(mm * mmPx(SPEC));
+    out.push({ name: '머리 길이', st: gradeHead(mm, SPEC), detail: `${mm.toFixed(1)}mm (${px}px)`,
+      why: '머리 길이(정수리~턱)가 규격 32~36mm의 끝에 가깝거나 벗어났습니다. 정수리 선과 턱 선을 확인하세요.' });
     const hy = outputGeometry(S.guides, box, SPEC).hairY;
     if (S.hairState === 'cut') out.push({ name: '머리카락', st: 'warn', detail: '원본에서 위가 잘림',
       why: '원본 사진에서 머리 윗부분이 잘려 있습니다. 머리 위로 빈 공간이 있게 다시 찍어 주세요.' });
@@ -1480,11 +1475,11 @@ function computeChecks() {
     out.push({ name: '배경', st: 'na', detail: p.ok ? '계산 중' : '여백 부족으로 검사 못 함' });
   }
   if (box && S.whiten) out.push({ name: '배경 바꿈', st: 'warn', detail: '흰색으로 바꿈',
-    why: '배경을 흰색으로 바꿨습니다. 고친 사진이라 실제 신청에서는 반려될 수 있습니다. 머리카락 가장자리가 자연스러운지 확인하세요.' });
+    why: '배경을 흰색으로 바꿨습니다. 배경을 지우거나 합성한 사진은 실제 여권 신청에 낼 수 없습니다. 머리카락 가장자리가 자연스러운지 확인하세요.' });
   if (box && p.fillFrac > 0 && !S.whiten) out.push({ name: '배경 채움', st: 'warn', detail: `사진의 ${Math.max(1, Math.round(p.fillFrac * 100))}%를 채움`,
-    why: '원본 밖 빈 곳을 배경으로 채웠습니다. 고친 사진이라 실제 신청에서는 반려될 수 있습니다.' });
+    why: '원본 밖 빈 곳을 배경으로 채웠습니다. 이렇게 고친 사진은 실제 여권 신청에 낼 수 없습니다.' });
   if (box) out.push({ name: '여백', st: p.ok ? 'pass' : 'fail', detail: p.ok
-    ? [p.raised && `얼굴을 조금 키움`, p.marginMm < S.hairMarginMm - 1e-9 && `머리카락 위 여백 ${p.marginMm.toFixed(2).replace(/0$/, '')}mm로 줄임`].filter(Boolean).join(', ') || '충분'
+    ? [p.raised && `머리 ${p.box.headMm}mm로 키움`, p.marginMm < S.hairMarginMm - 1e-9 && `머리카락 위 여백 ${p.marginMm.toFixed(2).replace(/0$/, '')}mm로 줄임`].filter(Boolean).join(', ') || '충분'
     : '부족 (저장 불가)', why: marginMsg() });
   return out;
 }
